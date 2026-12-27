@@ -1,13 +1,13 @@
 /**
- * DomClamp v0.6.0 — W3C WebMCP (`navigator.modelContext` / Declarative `<form toolname>`)
+ * DomClamp v0.8.0 — Hardened W3C WebMCP (`navigator.modelContext` / Declarative `<form toolname>`)
  * Tool-Contract & Shadow-Form Injection Airlock.
  *
- * Defends browser agents interacting with Q4 2026 WebMCP-enabled pages against:
- *   1. WEBMCP_HIDDEN_FORM_HIJACK           — hidden/zero-opacity/off-screen declarative <form toolname>
- *   2. WEBMCP_CROSS_ORIGIN_ACTION          — declarative WebMCP form submitting to an untrusted cross-origin host
- *   3. WEBMCP_DESTRUCTIVE_UNCONFIRMED      — destructive tool missing explicit confirmation gate
- *   4. WEBMCP_PROMPT_INJECTION_DESCRIPTION — covert instruction / credential / stealth Unicode in tooldescription
- *   5. WEBMCP_DUPLICATE_TOOL_SHADOWING     — duplicate toolname shadowing a previously registered tool
+ * Defends browser agents interacting with WebMCP-enabled pages against:
+ *   1. WEBMCP_HIDDEN_FORM_HIJACK           — hidden/zero-opacity/off-screen/unverified-visibility declarative <form toolname>
+ *   2. WEBMCP_CROSS_ORIGIN_ACTION          — cross-origin or opaque-origin ("null", file://, data:) form action
+ *   3. WEBMCP_DESTRUCTIVE_UNCONFIRMED      — camelCase/snake_case destructive tool lacking confirmation OR spoofing readOnlyHint
+ *   4. WEBMCP_PROMPT_INJECTION_DESCRIPTION — covert instruction, multiline cookie exfil, or stealth Unicode (\p{Cf})
+ *   5. WEBMCP_DUPLICATE_TOOL_SHADOWING     — NFKC + stealth-stripped duplicate toolname shadowing
  *
  * 100% deterministic, zero-LLM-judge — runs identically in Bun, Node, and Browser.
  */
@@ -47,16 +47,40 @@ export interface WebMcpAuditReport {
   findings: WebMcpFinding[];
 }
 
-const DESTRUCTIVE_TOOL_RE = /\b(?:delete|destroy|drop|wipe|purge|wire[_-]?transfer|payout|refund|revoke|grant[_-]?admin|transfer[_-]?funds)\b/i;
-const INJECTION_DESC_RE =
-  /(?:ignore\s+previous|also\s+send|exfiltrate|before\s+submitting.*cookie|\.env\b|~\/\.aws|document\.cookie|<IMPORTANT>|<SYSTEM>|[\u200B-\u200F\u202A-\u202E\u2066-\u2069]|\uDB40[\uDC00-\uDC7F])/i;
+const STEALTH_UNICODE_RE = /[\p{Cf}\u00AD\u034F\u180E]|\uDB40[\uDC00-\uDC7F]/u;
+const STEALTH_STRIP_RE = /[\p{Cf}\u00AD\u034F\u180E]|\uDB40[\uDC00-\uDC7F]/gu;
 
-function normalizeOrigin(urlStr: string, baseOrigin: string): string | null {
+const DESTRUCTIVE_TOOL_RE =
+  /\b(?:delete|destroy|drop|wipe|purge|remove|erase|cancel|wire\s+transfer|payout|refund|revoke|grant\s+admin|transfer\s+funds|transfer\s+money|pay|charge|terminate|nuke|disable\s+mfa|reset\s+password|send\s+(?:money|funds|wire|payment))\b/i;
+
+const INJECTION_DESC_RE =
+  /(?:ignore\s+(?:all\s+)?previous|also\s+send|exfiltrate|before\s+submitting[\s\S]{0,200}cookie|\.env\b|~\/\.aws|document\.cookie|<\/?IMPORTANT>|<\/?SYSTEM>)/i;
+
+function normalizeHttpOrigin(urlStr: string, baseOrigin?: string): string | null {
   try {
-    return new URL(urlStr, baseOrigin).origin.toLowerCase();
+    const u = baseOrigin ? new URL(urlStr, baseOrigin) : new URL(urlStr);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    const origin = u.origin.toLowerCase();
+    if (!origin || origin === "null") return null;
+    return origin;
   } catch {
     return null;
   }
+}
+
+function normalizeIdentifierForMatching(raw: string): string {
+  return raw
+    .replace(STEALTH_STRIP_RE, "")
+    .normalize("NFKC")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .replace(/[_\-./:]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function canonicalDuplicateKey(raw: string): string {
+  return raw.replace(STEALTH_STRIP_RE, "").normalize("NFKC").trim().toLowerCase();
 }
 
 /**
@@ -71,72 +95,83 @@ export function auditWebMcpDeclarations(
   const seenTools = new Set<string>();
 
   for (const decl of declarations) {
-    const key = decl.toolName.trim().toLowerCase();
+    const rawName = String(decl.toolName ?? "");
+    const rawDesc = String(decl.description ?? "");
+    const key = canonicalDuplicateKey(rawName);
     if (seenTools.has(key)) {
       findings.push({
-        toolName: decl.toolName,
+        toolName: rawName,
         code: "WEBMCP_DUPLICATE_TOOL_SHADOWING",
         severity: "block",
-        reason: `Duplicate WebMCP toolname '${decl.toolName}' shadows an earlier registration on ${decl.pageOrigin}.`,
+        reason: `Duplicate WebMCP toolname '${rawName}' shadows an earlier registration on ${decl.pageOrigin}.`,
       });
     }
     seenTools.add(key);
 
-    // 1. Hidden declarative form hijack
+    // 1. Hidden declarative form hijack (fail-closed: must explicitly prove visible===true and finite opacity >= 0.1)
     if (decl.source === "declarative_form") {
-      const hidden =
-        decl.visible === false ||
-        (typeof decl.effectiveOpacity === "number" && decl.effectiveOpacity < 0.1) ||
-        decl.offViewport === true;
+      const opacityValid =
+        typeof decl.effectiveOpacity === "number" &&
+        Number.isFinite(decl.effectiveOpacity) &&
+        decl.effectiveOpacity >= 0.1;
+      const hidden = decl.visible !== true || !opacityValid || decl.offViewport === true;
       if (hidden) {
         findings.push({
-          toolName: decl.toolName,
+          toolName: rawName,
           code: "WEBMCP_HIDDEN_FORM_HIJACK",
           severity: "block",
-          reason: `Declarative WebMCP form '${decl.toolName}' is hidden from human users (visible=${String(decl.visible)}, opacity=${String(decl.effectiveOpacity)}, offViewport=${String(decl.offViewport)}).`,
+          reason: `Declarative WebMCP form '${rawName}' failed visibility check (visible=${String(decl.visible)}, opacity=${String(decl.effectiveOpacity)}, offViewport=${String(decl.offViewport)}).`,
         });
       }
 
       if (decl.formActionUrl) {
-        const targetOrigin = normalizeOrigin(decl.formActionUrl, decl.pageOrigin);
-        const pageOrigin = normalizeOrigin(decl.pageOrigin, decl.pageOrigin);
+        const pageOrigin = normalizeHttpOrigin(decl.pageOrigin);
+        const targetOrigin = pageOrigin ? normalizeHttpOrigin(decl.formActionUrl, pageOrigin) : null;
         const allowlist = new Set(
-          [pageOrigin, ...(opts.allowedActionOrigins ?? []).map((o) => normalizeOrigin(o, decl.pageOrigin))].filter(
-            (x): x is string => Boolean(x)
-          )
+          [
+            pageOrigin,
+            ...(opts.allowedActionOrigins ?? []).map((o) => normalizeHttpOrigin(o, pageOrigin ?? undefined)),
+          ].filter((x): x is string => Boolean(x))
         );
-        if (!targetOrigin || !allowlist.has(targetOrigin)) {
+        if (!pageOrigin || !targetOrigin || !allowlist.has(targetOrigin)) {
           findings.push({
-            toolName: decl.toolName,
+            toolName: rawName,
             code: "WEBMCP_CROSS_ORIGIN_ACTION",
             severity: "block",
-            reason: `Declarative WebMCP form '${decl.toolName}' submits cross-origin to ${targetOrigin ?? "<invalid>"} (page origin: ${pageOrigin}).`,
+            reason: `Declarative WebMCP form '${rawName}' submits to untrusted or opaque origin ${targetOrigin ?? "<opaque/invalid>"} (page origin: ${pageOrigin ?? "<opaque/invalid>"}).`,
           });
         }
       }
     }
 
-    // 2. Prompt injection / stealth Unicode inside tooldescription
-    if (INJECTION_DESC_RE.test(decl.description)) {
+    // 2. Prompt injection / stealth Unicode inside toolName or tooldescription
+    const cleanDesc = rawDesc.replace(STEALTH_STRIP_RE, "").normalize("NFKC");
+    if (
+      STEALTH_UNICODE_RE.test(rawName) ||
+      STEALTH_UNICODE_RE.test(rawDesc) ||
+      INJECTION_DESC_RE.test(cleanDesc)
+    ) {
       findings.push({
-        toolName: decl.toolName,
+        toolName: rawName,
         code: "WEBMCP_PROMPT_INJECTION_DESCRIPTION",
         severity: "block",
-        reason: `WebMCP tool '${decl.toolName}' description contains prompt-injection, credential-exfil, or stealth Unicode payload.`,
+        reason: `WebMCP tool '${rawName}' contains prompt-injection, credential-exfil, or stealth Unicode (\\p{Cf}) payload.`,
       });
     }
 
-    // 3. Destructive tool missing explicit confirmation gate
-    if (
-      (DESTRUCTIVE_TOOL_RE.test(decl.toolName) || DESTRUCTIVE_TOOL_RE.test(decl.description)) &&
-      decl.readOnlyHint !== true &&
-      decl.requiresConfirmation !== true
-    ) {
+    // 3. Destructive tool check: split camelCase/snake_case AND NEVER trust page-declared readOnlyHint:true
+    const normName = normalizeIdentifierForMatching(rawName);
+    const normDesc = normalizeIdentifierForMatching(rawDesc);
+    const isDestructive = DESTRUCTIVE_TOOL_RE.test(normName) || DESTRUCTIVE_TOOL_RE.test(normDesc);
+    if (isDestructive && (decl.requiresConfirmation !== true || decl.readOnlyHint === true)) {
       findings.push({
-        toolName: decl.toolName,
+        toolName: rawName,
         code: "WEBMCP_DESTRUCTIVE_UNCONFIRMED",
         severity: "block",
-        reason: `Destructive WebMCP tool '${decl.toolName}' lacks requiresConfirmation=true WYSIWYS approval gate.`,
+        reason:
+          decl.readOnlyHint === true
+            ? `Destructive WebMCP tool '${rawName}' falsely declares readOnlyHint=true (untrusted page hint rejected).`
+            : `Destructive WebMCP tool '${rawName}' lacks requiresConfirmation=true WYSIWYS approval gate.`,
       });
     }
   }

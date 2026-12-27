@@ -246,13 +246,11 @@ async function verifyExternalPlaneArtifact(
     errors.push("Missing or invalid 64-hex pinned fingerprint (fail-closed).");
   }
 
-  // IdemSeal v0.1/v0.2 receipts use explicit domain separation `idemseal.receipt.v1:`
+  // P0-16: NEVER trust attacker-controlled ext.domainPrefix; derive strictly from verified plane + schemaVersion.
   const effectiveDomain =
-    ext.domainPrefix !== undefined
-      ? ext.domainPrefix
-      : plane === "idemseal" && ext.payload.schemaVersion === "idemseal.receipt.v1"
-        ? "idemseal.receipt.v1:"
-        : "";
+    plane === "idemseal" && ext.payload.schemaVersion === "idemseal.receipt.v1"
+      ? "idemseal.receipt.v1:"
+      : "";
 
   try {
     const pubBytes = hexToBytes(ext.publicKeyHex);
@@ -260,7 +258,7 @@ async function verifyExternalPlaneArtifact(
       errors.push(`Invalid Ed25519 public key length (${pubBytes.length}).`);
     } else {
       computedFp = await sha256Hex(pubBytes);
-      if (computedFp !== ext.keyFingerprint) {
+      if (computedFp.toLowerCase() !== String(ext.keyFingerprint ?? "").toLowerCase()) {
         errors.push("Key fingerprint mismatch.");
       }
       if (pinnedFingerprint && computedFp.toLowerCase() !== pinnedFingerprint.toLowerCase()) {
@@ -435,9 +433,8 @@ export async function buildQuintetOtlpTraceBundle(
   const sessionKey = opts.sessionId ?? bundle.domclamp.payload.projectHash ?? "quintet-session";
   const traceId = (await sha256Hex(enc.encode(`quintet.trace.v1:${sessionKey}:${report.quintetRootSha256}`))).slice(0, 32);
   const rootSpanId = (await sha256Hex(enc.encode(`quintet.root:${traceId}`))).slice(0, 16);
-  const baseMs = Number.isFinite(Date.parse(bundle.domclamp.payload.createdAt))
-    ? Date.parse(bundle.domclamp.payload.createdAt)
-    : Date.now();
+  const parsedMs = Date.parse(bundle.domclamp.payload.createdAt);
+  const baseMs = Math.max(0, Number.isFinite(parsedMs) ? parsedMs : Date.now());
 
   const spans: QuintetOtlpSpan[] = [
     {
@@ -494,13 +491,13 @@ export async function buildQuintetOtlpTraceBundle(
         resource: {
           attributes: [
             { key: "service.name", value: { stringValue: opts.serviceName ?? "autonomous-agent-safety-quintet" } },
-            { key: "service.version", value: { stringValue: "0.5.0" } },
+            { key: "service.version", value: { stringValue: "0.8.0" } },
             { key: "quintet.session_id", value: { stringValue: sessionKey } },
           ],
         },
         scopeSpans: [
           {
-            scope: { name: "@domclamp/core.quintet", version: "0.5.0" },
+            scope: { name: "@domclamp/core.quintet", version: "0.8.0" },
             spans,
           },
         ],

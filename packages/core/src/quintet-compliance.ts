@@ -1,8 +1,14 @@
 import { canonicalJson, sha256Hex } from "./canonical.ts";
-import type { QuintetPlaneName, QuintetProofBundle, QuintetVerificationReport } from "./quintet.ts";
+import {
+  verifyQuintetProofBundle,
+  type QuintetPlaneName,
+  type QuintetProofBundle,
+  type QuintetVerificationReport,
+  type QuintetVerifyPins,
+} from "./quintet.ts";
 
 /**
- * DomClamp v0.7.0 — Deterministic 5-Plane Quintet Compliance Evidence Pack Compiler
+ * DomClamp v0.8.0 — Hardened 5-Plane Quintet Compliance Evidence Pack Compiler
  * (EU AI Act Art. 12 / 14 / 15 + EU CRA + SOC 2 CC6.1 / CC7.2 / CC8.1).
  *
  * Maps offline-verified Ed25519 receipts across ShroudKey, AlibiLock, RowLatch,
@@ -19,7 +25,7 @@ export type ComplianceFrameworkId =
   | "SOC2_CC7_2"
   | "SOC2_CC8_1";
 
-export type ControlEvidenceStatus = "EVIDENCED" | "PARTIAL" | "FAILED";
+export type ControlEvidenceStatus = "EVIDENCED" | "PARTIAL" | "FAILED" | "BUNDLE_INVALID";
 
 export interface ComplianceControlAssessment {
   controlId: ComplianceFrameworkId;
@@ -117,6 +123,21 @@ const SCOPE_DISCLAIMER =
   "Technical cryptographic evidence only: verifies Ed25519 signatures, hash links, and deterministic runtime guardrail receipts across present Quintet planes. Does not constitute legal certification or replace organizational governance audits.";
 
 /**
+ * Preferred fail-closed entrypoint: cryptographically verifies the 5-Plane Quintet bundle
+ * against pinned fingerprints internally before compiling the Compliance Evidence Pack,
+ * eliminating forged-report injection.
+ */
+export async function verifyAndBuildQuintetCompliancePack(
+  bundle: QuintetProofBundle,
+  pins: QuintetVerifyPins,
+  opts: { generatedAt?: string } = {}
+): Promise<{ report: QuintetVerificationReport; pack: QuintetComplianceEvidencePack }> {
+  const report = await verifyQuintetProofBundle(bundle, pins);
+  const pack = await buildQuintetCompliancePack(bundle, report, opts);
+  return { report, pack };
+}
+
+/**
  * Deterministically compiles a verified 5-Plane Quintet Verification Report into
  * an auditor-ready EU AI Act / EU CRA / SOC 2 Technical Evidence Pack.
  */
@@ -145,7 +166,7 @@ export async function buildQuintetCompliancePack(
 
     let status: ControlEvidenceStatus;
     if (!report.valid) {
-      status = missingOrInvalidPlanes.length === 0 ? "PARTIAL" : "FAILED";
+      status = missingOrInvalidPlanes.length === 0 ? "BUNDLE_INVALID" : "FAILED";
     } else if (missingOrInvalidPlanes.length === 0) {
       status = "EVIDENCED";
     } else if (evidencedPlanes.length > 0) {
@@ -157,7 +178,9 @@ export async function buildQuintetCompliancePack(
     const rationale =
       status === "EVIDENCED"
         ? rule.rationaleWhenEvidenced
-        : `Missing or failed cryptographic verification on plane(s): ${missingOrInvalidPlanes.join(", ") || "bundle integrity check"}.`;
+        : status === "BUNDLE_INVALID"
+          ? `Quintet bundle integrity verification failed (${missingOrInvalidPlanes.length > 0 ? `affected planes: ${missingOrInvalidPlanes.join(", ")}` : "sibling plane or root tamper detected"}).`
+          : `Missing or failed cryptographic verification on plane(s): ${missingOrInvalidPlanes.join(", ") || "bundle integrity check"}.`;
 
     controls.push({
       controlId: rule.controlId,
@@ -194,7 +217,14 @@ export async function buildQuintetCompliancePack(
   };
 }
 
-/** Formats a Quintet Compliance Evidence Pack into clean, auditor-readable Markdown. */
+function sanitizeMdInline(value: string): string {
+  return String(value ?? "")
+    .replace(/[\r\n]+/g, " ")
+    .replace(/\|/g, "\\|")
+    .replace(/`/g, "'");
+}
+
+/** Formats a Quintet Compliance Evidence Pack into clean, injection-safe Markdown. */
 export function formatQuintetComplianceMarkdown(pack: QuintetComplianceEvidencePack): string {
   const lines: string[] = [
     "# 5-Plane Autonomous Agent Safety Quintet — Compliance Evidence Pack",
@@ -202,18 +232,18 @@ export function formatQuintetComplianceMarkdown(pack: QuintetComplianceEvidenceP
     `- **Bundle Integrity:** ${pack.bundleValid ? "VERIFIED" : "FAILED (TAMPER OR MISSING PIN)"}`,
     `- **Verified Planes:** ${pack.verifiedPlanesCount}/5`,
     `- **Controls Evidenced:** ${pack.evidencedControlsCount}/${pack.totalControlsCount}`,
-    `- **Quintet Merkle Root:** \`${pack.quintetRootSha256}\``,
-    `- **Evidence Pack SHA-256:** \`${pack.packSha256}\``,
-    `- **Generated At:** ${pack.generatedAt}`,
+    `- **Quintet Merkle Root:** \`${sanitizeMdInline(pack.quintetRootSha256)}\``,
+    `- **Evidence Pack SHA-256:** \`${sanitizeMdInline(pack.packSha256)}\``,
+    `- **Generated At:** ${sanitizeMdInline(pack.generatedAt)}`,
     "",
     "| Control | Framework | Status | Evidenced Planes | Missing / Failed |",
     "| :--- | :--- | :--- | :--- | :--- |",
   ];
   for (const c of pack.controls) {
     lines.push(
-      `| \`${c.controlId}\` | ${c.framework} | **${c.status}** | ${c.evidencedPlanes.join(", ") || "—"} | ${c.missingOrInvalidPlanes.join(", ") || "—"} |`
+      `| \`${sanitizeMdInline(c.controlId)}\` | ${sanitizeMdInline(c.framework)} | **${sanitizeMdInline(c.status)}** | ${sanitizeMdInline(c.evidencedPlanes.join(", ") || "—")} | ${sanitizeMdInline(c.missingOrInvalidPlanes.join(", ") || "—")} |`
     );
   }
-  lines.push("", `> **Scope Note:** ${pack.scopeDisclaimer}`, "");
+  lines.push("", `> **Scope Note:** ${sanitizeMdInline(pack.scopeDisclaimer)}`, "");
   return lines.join("\n");
 }

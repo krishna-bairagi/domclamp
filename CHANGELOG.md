@@ -2,6 +2,14 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [0.8.0] — 2026-12-28
+
+### Security Hardening (Claude Opus Red-Team Audit — P0-16, P0-20, Bonus P0 & P1s)
+- **W3C WebMCP Airlock (`webmcp-guard.ts`):** Split camelCase/snake_case/kebab-case identifiers before matching expanded destructive verbs; prevented page-declared `readOnlyHint: true` from exempting destructive tools; rejected opaque `"null"` origins (`file://`, `data:`); expanded stealth Unicode detection (`\p{Cf}`) & multiline injection matching (`[\s\S]{0,200}`); normalized NFKC+stealth-stripped duplicate detection; failed closed on declarative forms without `visible: true` and finite `effectiveOpacity >= 0.1`.
+- **5-Plane Quintet Verifier (`quintet.ts`):** Eliminated attacker-controlled `domainPrefix` downgrade by deriving domain separation strictly from `(plane, schemaVersion)`; added case-insensitive fingerprint comparison and clamped pre-1970 `createdAt` timestamps to `>= 0` ns for OTLP spans.
+- **Compliance Pack Compiler (`quintet-compliance.ts`):** Added fail-closed `verifyAndBuildQuintetCompliancePack()` (wired into CLI & Playground), added explicit `BUNDLE_INVALID` control status distinct from `PARTIAL`, and sanitized Markdown injection (`|`, `\r`, `\n`) in formatted reports.
+- **Regression Suite:** Added `tests/e2e/v080_audit_hardening.test.ts` (`52/52` tests passing).
+
 ## [0.7.0] - 2026-12-28
 
 ### Added

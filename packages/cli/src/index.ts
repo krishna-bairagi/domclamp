@@ -5,7 +5,6 @@ import { dirname, join, resolve } from "node:path";
 import {
   auditHtmlDocument,
   auditWebMcpDeclarations,
-  buildQuintetCompliancePack,
   buildQuintetOtlpTraceBundle,
   buildSarifReport,
   DOMCLAMP_SCENARIOS,
@@ -14,6 +13,7 @@ import {
   replayUiReceiptPolicy,
   runDomClampScenario,
   signExternalPlaneArtifact,
+  verifyAndBuildQuintetCompliancePack,
   verifyQuintetProofBundle,
   verifyUiActionReceipt,
   verifyUiReceiptChain,
@@ -393,8 +393,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       }
       const bundle = JSON.parse(readFileSync(resolve(cwd, bundleFile), "utf8")) as QuintetProofBundle;
       const pins = JSON.parse(readFileSync(resolve(cwd, pinsFile), "utf8")) as QuintetVerifyPins;
-      const report = await verifyQuintetProofBundle(bundle, pins);
-      const pack = await buildQuintetCompliancePack(bundle, report);
+      const { pack } = await verifyAndBuildQuintetCompliancePack(bundle, pins);
       if (typeof flags.out === "string") {
         mkdirSync(dirname(resolve(cwd, flags.out)), { recursive: true });
         writeFileSync(resolve(cwd, flags.out), JSON.stringify(pack, null, 2) + "\n", "utf8");

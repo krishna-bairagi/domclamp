@@ -1,11 +1,10 @@
 import {
-  buildQuintetCompliancePack,
   buildQuintetOtlpTraceBundle,
   formatQuintetComplianceMarkdown,
   generateEd25519KeyPair,
   signExternalPlaneArtifact,
   signUiActionReceipt,
-  verifyQuintetProofBundle,
+  verifyAndBuildQuintetCompliancePack,
   type Ed25519KeyPairHex,
   type QuintetPlaneName,
   type QuintetProofBundle,
@@ -136,9 +135,8 @@ export function quintetTab(): HTMLElement {
       working.domclamp.payload = { ...working.domclamp.payload, displacementPx: 0 };
     }
 
-    const report = await verifyQuintetProofBundle(working, pins);
+    const { report, pack: compliance } = await verifyAndBuildQuintetCompliancePack(working, pins);
     const otlp = await buildQuintetOtlpTraceBundle(working, report, { sessionId: "quintet-live-demo" });
-    const compliance = await buildQuintetCompliancePack(working, report);
 
     statusBox.replaceChildren(
       el(
