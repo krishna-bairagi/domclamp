@@ -2,6 +2,13 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [0.5.0] — 2026-12-28
+
+### Added
+- **Unified 5-Plane Quintet OTLP Trace Exporter (`buildQuintetOtlpTraceBundle`):** Correlates ShroudKey, AlibiLock, RowLatch, IdemSeal, and DomClamp Ed25519 receipts under one W3C `traceId` `ExportTraceServiceRequest`, flipping compromised planes to OTel `ERROR` status.
+- **Interactive `Quintet Proof (v0.5)` Browser Playground Tab:** Signs all 5 planes live via Web Crypto Ed25519, runs offline `verifyQuintetProofBundle()`, supports per-plane 1-byte tamper pinpointing, and renders the merged 5-plane OTLP JSON bundle.
+- **SHA-256 Verified 1-Command Installer (`install.sh`) & Standalone Release Assets.**
+
 ## [0.4.0] — 2026-12-27
 
 ### Added

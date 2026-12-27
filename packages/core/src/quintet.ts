@@ -249,3 +249,113 @@ export async function verifyQuintetProofBundle(
     errors,
   };
 }
+
+export interface QuintetOtlpSpan {
+  traceId: string;
+  spanId: string;
+  parentSpanId?: string;
+  name: string;
+  kind: number;
+  startTimeUnixNano: string;
+  endTimeUnixNano: string;
+  attributes: Array<{ key: string; value: { stringValue?: string; intValue?: string; boolValue?: boolean } }>;
+  status: { code: 0 | 1 | 2; message?: string };
+}
+
+export interface QuintetOtlpExportRequest {
+  resourceSpans: Array<{
+    resource: { attributes: Array<{ key: string; value: { stringValue?: string; intValue?: string; boolValue?: boolean } }> };
+    scopeSpans: Array<{
+      scope: { name: string; version: string };
+      spans: QuintetOtlpSpan[];
+    }>;
+  }>;
+}
+
+/**
+ * Merges a verified 5-Plane Autonomous Agent Safety Quintet Proof Bundle
+ * (ShroudKey -> AlibiLock -> RowLatch -> IdemSeal -> DomClamp) into ONE
+ * W3C-trace-correlated OpenTelemetry OTLP/HTTP JSON ExportTraceServiceRequest.
+ */
+export async function buildQuintetOtlpTraceBundle(
+  bundle: QuintetProofBundle,
+  report: QuintetVerificationReport,
+  opts: { serviceName?: string; sessionId?: string } = {}
+): Promise<QuintetOtlpExportRequest> {
+  const enc = new TextEncoder();
+  const sessionKey = opts.sessionId ?? bundle.domclamp.payload.projectHash ?? "quintet-session";
+  const traceId = (await sha256Hex(enc.encode(`quintet.trace.v1:${sessionKey}:${report.quintetRootSha256}`))).slice(0, 32);
+  const rootSpanId = (await sha256Hex(enc.encode(`quintet.root:${traceId}`))).slice(0, 16);
+  const baseMs = Number.isFinite(Date.parse(bundle.domclamp.payload.createdAt))
+    ? Date.parse(bundle.domclamp.payload.createdAt)
+    : Date.now();
+
+  const spans: QuintetOtlpSpan[] = [
+    {
+      traceId,
+      spanId: rootSpanId,
+      name: "quintet.verify_5plane_bundle",
+      kind: 1,
+      startTimeUnixNano: (BigInt(baseMs) * 1_000_000n).toString(),
+      endTimeUnixNano: (BigInt(baseMs + 5) * 1_000_000n).toString(),
+      attributes: [
+        { key: "quintet.schema_version", value: { stringValue: bundle.schemaVersion } },
+        { key: "quintet.root_sha256", value: { stringValue: report.quintetRootSha256 } },
+        { key: "quintet.verified_planes", value: { intValue: String(report.verifiedPlanesCount) } },
+        { key: "quintet.valid", value: { boolValue: report.valid } },
+      ],
+      status: report.valid
+        ? { code: 1 }
+        : { code: 2, message: report.errors[0] ?? "Quintet verification failed" },
+    },
+  ];
+
+  let prevSpanId = rootSpanId;
+  for (let i = 0; i < report.planes.length; i++) {
+    const plane = report.planes[i]!;
+    if (!plane.present) continue;
+    const spanId = (await sha256Hex(enc.encode(`quintet.plane:${traceId}:${plane.plane}`))).slice(0, 16);
+    const startNs = (BigInt(baseMs + i + 1) * 1_000_000n).toString();
+    const endNs = (BigInt(baseMs + i + 2) * 1_000_000n).toString();
+    spans.push({
+      traceId,
+      spanId,
+      parentSpanId: prevSpanId,
+      name: `quintet.plane.${plane.plane}`,
+      kind: 3,
+      startTimeUnixNano: startNs,
+      endTimeUnixNano: endNs,
+      attributes: [
+        { key: "quintet.plane", value: { stringValue: plane.plane } },
+        { key: "quintet.valid", value: { boolValue: plane.valid } },
+        { key: "quintet.linked_in_domclamp", value: { boolValue: plane.linkedInDomClamp } },
+        ...(plane.payloadSha256 ? [{ key: "crypto.payload_sha256", value: { stringValue: plane.payloadSha256 } }] : []),
+        ...(plane.fingerprint ? [{ key: "crypto.ed25519_fingerprint", value: { stringValue: plane.fingerprint } }] : []),
+      ],
+      status: plane.valid
+        ? { code: 1 }
+        : { code: 2, message: plane.errors[0] ?? `${plane.plane} verification failed` },
+    });
+    prevSpanId = spanId;
+  }
+
+  return {
+    resourceSpans: [
+      {
+        resource: {
+          attributes: [
+            { key: "service.name", value: { stringValue: opts.serviceName ?? "autonomous-agent-safety-quintet" } },
+            { key: "service.version", value: { stringValue: "0.5.0" } },
+            { key: "quintet.session_id", value: { stringValue: sessionKey } },
+          ],
+        },
+        scopeSpans: [
+          {
+            scope: { name: "@domclamp/core.quintet", version: "0.5.0" },
+            spans,
+          },
+        ],
+      },
+    ],
+  };
+}

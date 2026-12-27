@@ -77,8 +77,14 @@ try {
   await see("SSRF_PRIVATE_HOST_BLOCKED");
   await click("Double-Extension Spoof");
   await see("DOWNLOAD_DOUBLE_EXTENSION_BLOCKED");
+  await tab("Quintet Proof (v0.5)");
+  await see("5/5 PLANES VERIFIED");
+  await click("Tamper Plane 3 · RowLatch");
+  await see("QUINTET TAMPER DETECTED · INVALID");
+  await click("Reset All 5 Clean");
+  await see("5/5 PLANES VERIFIED");
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const name of ["Receipt Ledger", "Nav & Upload (v0.3)", "DOM X-Ray", "Approval Lab", "TOCTOU Arena"]) {
+  for (const name of ["Receipt Ledger", "Quintet Proof (v0.5)", "Nav & Upload (v0.3)", "DOM X-Ray", "Approval Lab", "TOCTOU Arena"]) {
     await tab(name);
     await fit();
   }

@@ -4,6 +4,7 @@ import { arena } from "./arena";
 import { approvalLab } from "./approval";
 import { ledger } from "./ledger";
 import { navGuardTab } from "./navguard";
+import { quintetTab } from "./quintet-tab";
 import { xray } from "./xray";
 
 const book = ledger();
@@ -27,6 +28,7 @@ const tools: [string, Icon, string, string, HTMLElement][] = [
   ["Approval Lab", "key", "WYSIWYS Approval Lab", "Sign what you see, then change the wire details and verify the approval again.", approvalLab(book)],
   ["Receipt Ledger", "ledger", "Receipt Ledger & HTML Audit", "Check this session’s signed actions and scan HTML for hidden instructions.", book.view],
   ["Nav & Upload (v0.3)", "shield", "Navigation SSRF, Download & File-Upload Airlock", "Test real @domclamp/core v0.3.0 guards against IMDS SSRF, double-extension droppers, and ../.env upload exfiltration.", navGuardTab()],
+  ["Quintet Proof (v0.5)", "ledger", "5-Plane Autonomous Agent Safety Quintet Proof Studio", "Live Web Crypto Ed25519 verification across ShroudKey + AlibiLock + RowLatch + IdemSeal + DomClamp with 1-byte tamper pinpointing & unified W3C OTLP trace export.", quintetTab()],
 ];
 function activate(index: number) {
   Array.from(tabs.children).forEach((tab, i) => {
