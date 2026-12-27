@@ -5,20 +5,29 @@
 
 > **Let your AI agent drive a real browser. Never let a 44px async layout shift, transparent `z-index:9999` clickjack overlay, or `1.02:1`-contrast hidden DOM prompt injection hijack the click.**
 
-**Live Zero-Mock Browser Playground (Runs `@domclamp/core` Against Your Actual Live Browser DOM):**
+**Live Zero-Mock Browser Playground (`v0.5.0` — Live DOM Witness + 5-Plane Quintet Ed25519 Proof Studio):**
 [https://domclamp-playground-krishna-bairagis-projects-3d510404.vercel.app](https://domclamp-playground-krishna-bairagis-projects-3d510404.vercel.app)
+
+### 3-Second SHA-256 Verified Install (`v0.5.0`)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/krishna-bairagi/domclamp/main/install.sh | sh
+domclamp demo
+```
 
 ---
 
-## Completing the 5-Layer Autonomous Agent Safety Quintet
+## Completing the 5-Layer Autonomous Agent Safety Quintet (`v0.5.0`)
 
-| Layer | Flagship | Exact Non-Overlapping Responsibility |
-| :--- | :--- | :--- |
-| **1. Secrets & Egress** | **[ShroudKey](https://github.com/krishna-bairagi/shroudkey)** | Secrets, network egress, AWS SigV4, Tier-2 TLS & MCP rug-pull firewall. |
-| **2. Code Causality** | **[AlibiLock](https://github.com/krishna-bairagi/alibilock)** | Coding-agent transcript causality & anti-test-gaming verification. |
-| **3. Internal SQL** | **[RowLatch](https://github.com/krishna-bairagi/rowlatch)** | Postgres/SQLite FK cascade prover, DDL lock analyzer, CAS UNDO & PGv3 proxy. |
-| **4. External APIs** | **[IdemSeal](https://github.com/krishna-bairagi/idemseal)** | External API idempotency, 504 read-back, Deferred Escrow Outbox & LIFO sagas. |
-| **5. Browser / UI** | **`DomClamp`** | **Browser-agent DOM witness, two-phase TOCTOU layout-shift airlock, hidden-AXTree WCAG firewall & hash-chained Ed25519 UI receipts.** |
+| Layer | Flagship | Live Browser Playground | Exact Non-Overlapping Responsibility |
+| :--- | :--- | :--- | :--- |
+| **1. Secrets & Egress** | **[ShroudKey](https://github.com/krishna-bairagi/shroudkey)** | [Live Playground](https://shroudkey-playground-krishna-bairagis-projects-3d510404.vercel.app) | Secrets, network egress, AWS SigV4, Tier-2 TLS, MCP rug-pull & Dual-Lattice. |
+| **2. Code Causality** | **[AlibiLock](https://github.com/krishna-bairagi/alibilock)** | [Live Playground](https://alibilock-playground-krishna-bairagis-projects-3d510404.vercel.app) | Coding-agent transcript causality, anti-test-gaming & PR dossiers. |
+| **3. Internal SQL** | **[RowLatch](https://github.com/krishna-bairagi/rowlatch)** | [Live Playground](https://rowlatch-playground-krishna-bairagis-projects-3d510404.vercel.app) | Postgres/MySQL/SQLite FK cascades, DDL locks, SQL grain & CAS UNDO. |
+| **4. External APIs** | **[IdemSeal](https://github.com/krishna-bairagi/idemseal)** | [Live Playground](https://idemseal-playground-krishna-bairagis-projects-3d510404.vercel.app) | External API idempotency, 504 read-back, webhooks, Deferred Escrow & LIFO sagas. |
+| **5. Browser / UI** | **`DomClamp`** | [Live Playground](https://domclamp-playground-krishna-bairagis-projects-3d510404.vercel.app) | **Browser-agent DOM witness, two-phase TOCTOU airlock, hidden-AXTree WCAG firewall & Live 5-Plane Quintet Proof Studio.** |
+
+> Track all 5 Flagships, live playgrounds & CI status on the **[AI Lab Radar Dashboard](https://ai-lab-radar-krishna-bairagis-projects-3d510404.vercel.app)**.
 
 ---
 
