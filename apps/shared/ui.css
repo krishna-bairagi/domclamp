@@ -22,6 +22,7 @@
 * { box-sizing: border-box }
 [hidden], :empty[role=status] { display: none !important }
 body,h1,h2,h3,p,pre { margin: 0 }
+html, body { max-width: 100%; overflow-x: clip }
 body { min-width: 300px; overflow-wrap: anywhere }
 svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none }
 h1 { font-size: 29px; line-height: 1.2; letter-spacing: -.035em }
