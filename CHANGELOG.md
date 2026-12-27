@@ -2,6 +2,11 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [0.6.0] — 2026-12-28
+
+### Added
+- **W3C WebMCP (`navigator.modelContext` / Declarative `<form toolname>`) Tool-Contract & Shadow-Form Airlock (`packages/core/src/webmcp-guard.ts`):** Deterministically blocks hidden/zero-opacity declarative WebMCP forms, cross-origin form action hijacks, unconfirmed destructive tools, prompt-injection/stealth Unicode `tooldescription` payloads, and duplicate toolname shadowing (100% recall / 0% FPR corpus gate).
+
 ## [0.5.0] — 2026-12-28
 
 ### Added

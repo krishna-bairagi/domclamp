@@ -13,3 +13,4 @@ export * from "./quintet.ts";
 export * from "./replay.ts";
 export * from "./navigation-guard.ts";
 export * from "./otlp-multitab.ts";
+export * from "./webmcp-guard.ts";
