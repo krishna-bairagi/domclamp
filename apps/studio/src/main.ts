@@ -213,7 +213,7 @@ async function connect(token: string) {
     }
     const observation = await sample(fixture);
     const y = scrollY;
-    const { seal } = await client.json<{seal: WitnessSeal}>("/api/seals", { observation, sealTtlMs: 120000 });
+    const { seal } = await client.json<{seal: WitnessSeal}>("/api/seals", { observation, sealTtlMs: 60000 });
     local = { seal, y };
     verify.disabled = false;
     action.replaceChildren();

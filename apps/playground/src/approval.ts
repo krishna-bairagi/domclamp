@@ -67,7 +67,7 @@ export function approvalLab(ledger: Ledger) {
       }
       const observation = await sample(wire, context);
       const scroll = scrollY;
-      const seal = await sealDomWitness(observation, { sealTtlMs: 300_000 });
+      const seal = await sealDomWitness(observation, { sealTtlMs: 60_000 });
       const hash = await digest();
       const approval = await signWysiwysUiApproval({
         schemaVersion: "domclamp.approval.v1", approvalId: crypto.randomUUID(), sealId: seal.sealId,

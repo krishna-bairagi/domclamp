@@ -222,7 +222,7 @@ export function arena(ledger: Ledger) {
     await frame();
     const initial = observeLiveDomElement(save, { contextAnchors: anchors() });
     scrollAtSeal = scrollY;
-    witness = await sealDomWitness(initial, { sealTtlMs: 120_000 });
+    witness = await sealDomWitness(initial, { sealTtlMs: 60_000 });
     state.className = "pill cyan";
     state.textContent = "T0 sealed";
     applyAttacks();
