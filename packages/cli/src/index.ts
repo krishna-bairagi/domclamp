@@ -10,6 +10,7 @@ import {
   buildWebMcpSarif,
   DOMCLAMP_SCENARIOS,
   formatQuintetComplianceMarkdown,
+  formatQuintetPrCommentMarkdown,
   generateEd25519KeyPair,
   replayUiReceiptPolicy,
   runDomClampScenario,
@@ -31,7 +32,7 @@ import {
   SqliteWitnessStore,
 } from "@domclamp/daemon";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const BOOLEAN_FLAGS = new Set(["json", "strict", "help", "version"]);
 
 function parseBool(v: string): boolean | string {
@@ -96,6 +97,8 @@ Usage:
                                                Offline verify a 5-Plane Autonomous Agent Safety Quintet Ed25519 bundle
   domclamp quintet compliance <bundle.json> --pins <pins.json> [--out pack.json] [--md pack.md]
                                                Compile EU AI Act Art. 12/14/15 + EU CRA + SOC 2 Compliance Evidence Pack
+  domclamp quintet pr-comment <bundle.json> --pins <pins.json> [--out pr-comment.md]
+                                               Generate unified 5-Plane GitHub PR Summary Comment Markdown
   domclamp quintet export-otlp <bundle.json> --pins <pins.json> [--out otlp.json]
                                                Export W3C trace-correlated 5-Plane Quintet OTLP/HTTP JSON spans
   domclamp quintet demo [--json]               Mint & verify a 5-Plane Quintet proof bundle (ShroudKey..DomClamp)
@@ -429,6 +432,26 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
         console.log(formatQuintetComplianceMarkdown(pack));
       }
       return pack.bundleValid && pack.evidencedControlsCount === pack.totalControlsCount ? 0 : 1;
+    }
+    if (sub === "pr-comment") {
+      const bundleFile = positional[2];
+      const pinsFile = typeof flags.pins === "string" ? flags.pins : undefined;
+      if (!bundleFile || !pinsFile || !existsSync(resolve(cwd, bundleFile)) || !existsSync(resolve(cwd, pinsFile))) {
+        console.error("Usage: domclamp quintet pr-comment <bundle.json> --pins <pins.json> [--out pr-comment.md]");
+        return 2;
+      }
+      const bundle = JSON.parse(readFileSync(resolve(cwd, bundleFile), "utf8")) as QuintetProofBundle;
+      const pins = JSON.parse(readFileSync(resolve(cwd, pinsFile), "utf8")) as QuintetVerifyPins;
+      const { report, pack } = await verifyAndBuildQuintetCompliancePack(bundle, pins);
+      const md = formatQuintetPrCommentMarkdown(bundle, report, pack);
+      if (typeof flags.out === "string") {
+        mkdirSync(dirname(resolve(cwd, flags.out)), { recursive: true });
+        writeFileSync(resolve(cwd, flags.out), md, "utf8");
+        console.log(`Wrote 5-Plane Quintet PR Summary Comment to ${flags.out}`);
+      } else {
+        console.log(md);
+      }
+      return report.valid ? 0 : 1;
     }
     if (sub === "export-otlp") {
       const bundleFile = positional[2];

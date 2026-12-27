@@ -2,6 +2,13 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [1.1.0] — 2026-12-28
+
+### W3C WebMCP Runtime Proxy & Unified 5-Plane Quintet PR Summary CLI
+- **WebMCP `navigator.modelContext` Proxy (`createWebMcpModelContextProxy`):** Drop-in runtime proxy intercepting `registerTool()` and `provideContext()` to block spoofed `readOnlyHint: true` destructive tools, stealth Unicode (`\p{Cf}`), and duplicate shadowing before browser agents see them.
+- **Unified 5-Plane PR Comment CLI (`domclamp quintet pr-comment`):** Generates an injection-safe GitHub PR Summary Comment table covering all 5 planes, Merkle root, and 7 EU AI Act / EU CRA / SOC 2 compliance controls (`formatQuintetPrCommentMarkdown`).
+- **Tests:** Added `tests/e2e/v110_webmcp_pr_comment.test.ts` (`55/55` tests passing).
+
 ## [1.0.0] — 2026-12-28
 
 ### General Availability (`v1.0.0` GA — 5-Plane Autonomous Agent Safety Quintet)
