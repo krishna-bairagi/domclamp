@@ -1,6 +1,9 @@
 import {
   auditDomVisibility,
   DEFAULT_CLAMP_POLICY,
+  evaluateDownloadArtifact,
+  evaluateFileUploadPaths,
+  evaluateNavigationTarget,
   sealDomWitness,
   verifyClampAction,
   type ActionKind,
@@ -10,6 +13,12 @@ import {
   type DomElementObservation,
   type DomSanitizeReport,
   type DomTextNodeSnapshot,
+  type DownloadPolicy,
+  type DownloadVerdict,
+  type FileUploadPolicy,
+  type FileUploadVerdict,
+  type NavigationPolicy,
+  type NavigationVerdict,
   type QuintetLinks,
   type SignedUiActionReceipt,
   type SignedWysiwysUiApproval,
@@ -21,6 +30,7 @@ import type { SqliteWitnessStore } from "./store.ts";
 /** Structural Playwright Locator interface (zero runtime dependency on playwright-core). */
 export interface PlaywrightLocatorLike {
   click(options?: { timeout?: number; force?: boolean }): Promise<void>;
+  setInputFiles?(files: string | string[]): Promise<void>;
 }
 
 /** Structural Playwright Page interface (compatible with playwright / playwright-core Page). */
@@ -28,6 +38,7 @@ export interface PlaywrightPageLike {
   addInitScript(script: string | { content: string }): Promise<void>;
   evaluate<R, Arg = unknown>(pageFunction: ((arg: Arg) => R | Promise<R>) | string, arg?: Arg): Promise<R>;
   locator(selector: string): PlaywrightLocatorLike;
+  goto?(url: string, options?: { timeout?: number; waitUntil?: string }): Promise<unknown>;
 }
 
 export interface ClampedPageOptions {
@@ -552,6 +563,53 @@ export class ClampedPlaywrightPage {
       evaluation,
       receipt,
     };
+  }
+
+  /**
+   * Guarded Playwright navigation: enforces scheme, SSRF private/metadata IP, punycode homograph,
+   * and allowlisted origin policies BEFORE calling `page.goto()`.
+   */
+  async safeGoto(
+    url: string,
+    policy: NavigationPolicy = {},
+    gotoOptions?: { timeout?: number; waitUntil?: string }
+  ): Promise<{ verdict: NavigationVerdict; navigated: boolean }> {
+    const verdict = evaluateNavigationTarget(url, policy);
+    if (!verdict.allowed) {
+      return { verdict, navigated: false };
+    }
+    if (typeof this.page.goto === "function") {
+      await this.page.goto(url, gotoOptions);
+      return { verdict, navigated: true };
+    }
+    return { verdict, navigated: false };
+  }
+
+  /**
+   * Guarded Playwright file-upload: canonicalizes paths (`../`) and fail-closed blocks sensitive
+   * credential/key/system files (`.env`, `.ssh`, `.aws`, `.pem`, `/etc/`) BEFORE `locator.setInputFiles()`.
+   */
+  async safeSetInputFiles(
+    selector: string,
+    files: string | string[],
+    policy: FileUploadPolicy = {}
+  ): Promise<{ verdict: FileUploadVerdict; attached: boolean }> {
+    const list = Array.isArray(files) ? files : [files];
+    const verdict = evaluateFileUploadPaths(list, policy);
+    if (!verdict.allowed) {
+      return { verdict, attached: false };
+    }
+    const loc = this.page.locator(selector);
+    if (typeof loc.setInputFiles === "function") {
+      await loc.setInputFiles(list);
+      return { verdict, attached: true };
+    }
+    return { verdict, attached: false };
+  }
+
+  /** Deterministic check for browser download events (blocks executables, double extensions, path traversal). */
+  checkDownload(filename: string, mimeType = "", policy: DownloadPolicy = {}): DownloadVerdict {
+    return evaluateDownloadArtifact(filename, mimeType, policy);
   }
 }
 
