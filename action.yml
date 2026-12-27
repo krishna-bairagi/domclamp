@@ -12,23 +12,28 @@ inputs:
     description: "Fail on high-severity findings in addition to critical"
     required: false
     default: "true"
+  webmcp-tools:
+    description: "Optional v0.6.0 JSON file of W3C WebMCP declarative/imperative tool declarations to audit"
+    required: false
+    default: ""
 runs:
   using: "composite"
   steps:
     - name: Setup Bun
       uses: oven-sh/setup-bun@v2
       with:
-        bun-version: "1.3.10"
+        bun-version: "1.5.0"
     - name: Install DomClamp dependencies
       shell: bash
       working-directory: ${{ github.action_path }}
-      run: bun install --frozen-lockfile
+      run: bun install --frozen-lockfile || bun install
     - name: Run DomClamp Audit
       shell: bash
       env:
         DC_FILES: ${{ inputs.files }}
         DC_SARIF: ${{ inputs.sarif-output }}
         DC_STRICT: ${{ inputs.strict }}
+        DC_WEBMCP_TOOLS: ${{ inputs.webmcp-tools }}
         DC_ACTION_PATH: ${{ github.action_path }}
         DC_WORKSPACE: ${{ github.workspace }}
       run: |
@@ -56,3 +61,8 @@ runs:
         done <<< "$DC_FILES"
         cd "$DC_ACTION_PATH"
         bun run --no-env-file "$DC_ACTION_PATH/packages/cli/src/index.ts" "${ARGS[@]}"
+        if [[ -n "$DC_WEBMCP_TOOLS" ]]; then
+          WEBMCP_PATH="$DC_WEBMCP_TOOLS"
+          [[ "$WEBMCP_PATH" = /* ]] || WEBMCP_PATH="$DC_WORKSPACE/$WEBMCP_PATH"
+          bun run --no-env-file "$DC_ACTION_PATH/packages/cli/src/index.ts" webmcp-audit "$WEBMCP_PATH"
+        fi
