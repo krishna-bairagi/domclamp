@@ -9,3 +9,5 @@ export * from "./receipts.ts";
 export * from "./sarif.ts";
 export * from "./browser-runtime.ts";
 export * from "./scenarios.ts";
+export * from "./quintet.ts";
+export * from "./replay.ts";

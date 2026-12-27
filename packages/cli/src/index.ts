@@ -6,10 +6,17 @@ import {
   auditHtmlDocument,
   buildSarifReport,
   DOMCLAMP_SCENARIOS,
+  generateEd25519KeyPair,
+  replayUiReceiptPolicy,
   runDomClampScenario,
+  signExternalPlaneArtifact,
+  verifyQuintetProofBundle,
   verifyUiActionReceipt,
   verifyUiReceiptChain,
+  type QuintetProofBundle,
+  type QuintetVerifyPins,
   type SignedUiActionReceipt,
+  type UiPolicyReplayOverrides,
 } from "@domclamp/core";
 import {
   DomClampStudioServer,
@@ -64,7 +71,7 @@ function parseArgs(argv: string[]): { positional: string[]; flags: Record<string
 }
 
 function printHelp(): void {
-  console.log(`DomClamp v0.1.0 — Deterministic Browser-Agent DOM Witness, TOCTOU Airlock & Hidden-AXTree Firewall
+  console.log(`DomClamp v0.2.0 — Deterministic Browser-Agent DOM Witness, TOCTOU Airlock & Hidden-AXTree Firewall
 
 Usage:
   domclamp demo                                Run split-screen Browser-Agent TOCTOU & Hidden-DOM Demo (<1s)
@@ -72,6 +79,11 @@ Usage:
   domclamp status [--json]                     Show seals, allowed/denied/opaque verdict counts & receipts
   domclamp check <page.html...> [--sarif <f>] [--strict]
                                                Audit HTML/DOM files for hidden-channel injections & unsafe iframes
+  domclamp replay [--min-iou <n>] [--max-displacement <px>] [--extra-keyword <kw>] [--json]
+                                               Replay historical SQLite UI Action Receipts against stricter policy
+  domclamp quintet verify <bundle.json> --pins <pins.json>
+                                               Offline verify a 5-Plane Autonomous Agent Safety Quintet Ed25519 bundle
+  domclamp quintet demo [--json]               Mint & verify a 5-Plane Quintet proof bundle (ShroudKey..DomClamp)
   domclamp mcp                                 Start JSON-RPC 2.0 Playwright-MCP Airlock server (stdio)
   domclamp receipt export [<id>] [--out <f>]   Export signed Ed25519 UI Action Receipt
   domclamp receipt verify <f> (--pubkey <hex> | --fingerprint <64hex>)
@@ -229,6 +241,140 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   if (cmd === "demo") return cmdDemo();
   if (cmd === "doctor") return cmdDoctor();
   if (cmd === "check") return cmdCheck(positional.slice(1), flags);
+
+  if (cmd === "replay") {
+    const store = await SqliteWitnessStore.open(cwd);
+    const receipts = store.listReceiptChain();
+    store.close();
+    const overrides: UiPolicyReplayOverrides = {};
+    if (typeof flags["min-iou"] === "string") overrides.minIoU = Number(flags["min-iou"]);
+    if (typeof flags["max-displacement"] === "string") overrides.maxDisplacementPx = Number(flags["max-displacement"]);
+    if (typeof flags["min-hittest"] === "string") overrides.minHitTestPassCount = Number(flags["min-hittest"]);
+    if (typeof flags["extra-keyword"] === "string") {
+      overrides.additionalDestructiveKeywords = flags["extra-keyword"].split(",").map((s) => s.trim()).filter(Boolean);
+    }
+    const report = replayUiReceiptPolicy(receipts, overrides);
+    if (flags.json === true) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(
+        `Historical UI Policy Replay: evaluated=${report.totalEvaluated} newlyBlocked=${report.newlyBlocked} newlyAllowed=${report.newlyAllowed} unchanged=${report.unchanged}`
+      );
+      for (const e of report.entries) {
+        console.log(`  #${e.seq} ${e.receiptId} (${e.canonicalVisibleLabel}): ${e.originalVerdict} -> ${e.projectedVerdict} | ${e.reasons.join("; ")}`);
+      }
+    }
+    return 0;
+  }
+
+  if (cmd === "quintet") {
+    const sub = positional[1];
+    if (sub === "verify") {
+      const bundleFile = positional[2];
+      const pinsFile = typeof flags.pins === "string" ? flags.pins : undefined;
+      if (!bundleFile || !pinsFile || !existsSync(resolve(cwd, bundleFile)) || !existsSync(resolve(cwd, pinsFile))) {
+        console.error("Usage: domclamp quintet verify <bundle.json> --pins <pins.json>");
+        return 2;
+      }
+      const bundle = JSON.parse(readFileSync(resolve(cwd, bundleFile), "utf8")) as QuintetProofBundle;
+      const pins = JSON.parse(readFileSync(resolve(cwd, pinsFile), "utf8")) as QuintetVerifyPins;
+      const report = await verifyQuintetProofBundle(bundle, pins);
+      if (flags.json === true) {
+        console.log(JSON.stringify(report, null, 2));
+      } else if (!report.valid) {
+        console.error(`QUINTET PROOF INVALID (${report.verifiedPlanesCount}/5 planes):\n  - ${report.errors.join("\n  - ")}`);
+      } else {
+        console.log(
+          `QUINTET PROOF VERIFIED (${report.verifiedPlanesCount}/5 planes, root=${report.quintetRootSha256.slice(0, 16)}...)`
+        );
+      }
+      return report.valid ? 0 : 1;
+    }
+    if (sub === "demo") {
+      const demoDir = mkdtempSync(join(tmpdir(), "domclamp-quintet-"));
+      const prevHome = process.env.DOMCLAMP_HOME;
+      process.env.DOMCLAMP_HOME = join(demoDir, "home");
+      const store = await SqliteWitnessStore.open(demoDir);
+      try {
+        const [skKp, alKp, rlKp, isKp] = await Promise.all([
+          generateEd25519KeyPair(),
+          generateEd25519KeyPair(),
+          generateEd25519KeyPair(),
+          generateEd25519KeyPair(),
+        ]);
+        const sk = await signExternalPlaneArtifact({ plane: "shroudkey", decision: "ALLOW", egress: "api.stripe.com" }, skKp);
+        const al = await signExternalPlaneArtifact({ plane: "alibilock", verdict: "VERIFIED", testsPassed: 42 }, alKp);
+        const rl = await signExternalPlaneArtifact({ plane: "rowlatch", verdict: "SAFE", rowsTouched: 1 }, rlKp);
+        const is = await signExternalPlaneArtifact(
+          { schemaVersion: "idemseal.receipt.v1", effectKey: "stripe:refund:ord_1", state: "CONFIRMED" },
+          isKp,
+          "idemseal.receipt.v1:"
+        );
+        const dcKp = await store.getOrCreateReceiptKeyPair();
+        const dc = await store.appendActionReceipt({
+          createdAt: new Date().toISOString(),
+          documentTimeMs: Date.now(),
+          origin: "https://admin.acme.io",
+          routePath: "/orders/ord_1",
+          actionKind: "click",
+          verdict: "WITNESSED_ALLOW",
+          reasons: [],
+          opaqueReasons: [],
+          sealId: "seal_quintet_demo",
+          sealSha256: "a".repeat(64),
+          nodeId: "btn-confirm-refund",
+          canonicalVisibleLabel: "Confirm Refund",
+          t0Rect: { x: 100, y: 200, width: 160, height: 40 },
+          t1Rect: { x: 100, y: 200, width: 160, height: 40 },
+          iou: 1,
+          displacementPx: 0,
+          hitTestPassed: 5,
+          hitTestTotal: 5,
+          domSubtreeSha256: null,
+          screenshotCropSha256: null,
+          quarantinedNodesHash: null,
+          quintetLinks: {
+            shroudkeyReceiptHash: sk.payloadSha256,
+            alibilockDossierHash: al.payloadSha256,
+            rowlatchReceiptHash: rl.payloadSha256,
+            idemsealReceiptHash: is.payloadSha256,
+          },
+        });
+        const bundle: QuintetProofBundle = {
+          schemaVersion: "quintet.proof.v1",
+          shroudkey: sk,
+          alibilock: al,
+          rowlatch: rl,
+          idemseal: is,
+          domclamp: dc,
+        };
+        const report = await verifyQuintetProofBundle(bundle, {
+          shroudkeyFingerprint: skKp.fingerprint,
+          alibilockFingerprint: alKp.fingerprint,
+          rowlatchFingerprint: rlKp.fingerprint,
+          idemsealFingerprint: isKp.fingerprint,
+          domclampFingerprint: dcKp.fingerprint,
+        });
+        if (flags.json === true) console.log(JSON.stringify(report, null, 2));
+        else {
+          console.log(
+            `5-Plane Autonomous Agent Safety Quintet VERIFIED (${report.verifiedPlanesCount}/5 planes, root=${report.quintetRootSha256.slice(0, 16)}...)`
+          );
+          for (const p of report.planes) {
+            console.log(`  [${p.valid ? "PASS" : "FAIL"}] ${p.plane.padEnd(10)} sha256=${p.payloadSha256?.slice(0, 16)}... linked=${p.linkedInDomClamp}`);
+          }
+        }
+        return report.valid ? 0 : 1;
+      } finally {
+        store.close();
+        if (prevHome === undefined) delete process.env.DOMCLAMP_HOME;
+        else process.env.DOMCLAMP_HOME = prevHome;
+        rmSync(demoDir, { recursive: true, force: true });
+      }
+    }
+    console.error("Usage: domclamp quintet (verify <bundle.json> --pins <pins.json> | demo)");
+    return 2;
+  }
 
   if (cmd === "chaos") {
     const id = typeof flags.scenario === "string" ? flags.scenario : "toast-layout-shift";

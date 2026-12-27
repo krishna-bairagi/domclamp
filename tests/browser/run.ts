@@ -16,7 +16,16 @@ try {
     env: { ...process.env, PLAYGROUND: playground.url.href, STUDIO: url, TEST_TOKEN: token },
     stdout: "inherit", stderr: "inherit",
   });
-  process.exitCode = await suite.exited;
+  const smokeCode = await suite.exited;
+  if (smokeCode !== 0) {
+    process.exitCode = smokeCode;
+  } else {
+    const adapter = Bun.spawn(["bun", "run", join(import.meta.dir, "adapter_e2e.ts")], {
+      env: process.env,
+      stdout: "inherit", stderr: "inherit",
+    });
+    process.exitCode = await adapter.exited;
+  }
 } finally {
   studio.stop();
   playground?.stop(true);

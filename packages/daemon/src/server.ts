@@ -4,18 +4,23 @@ import { basename, extname, resolve, sep } from "node:path";
 import {
   auditDomVisibility,
   auditHtmlDocument,
+  replayUiReceiptPolicy,
   runDomClampScenario,
   sealDomWitness,
   signWysiwysUiApproval,
   verifyClampAction,
+  verifyQuintetProofBundle,
   verifyUiActionReceipt,
   verifyUiReceiptChain,
   type ActionKind,
   type ClipboardProvenance,
   type DomElementObservation,
   type DomTextNodeSnapshot,
+  type QuintetProofBundle,
+  type QuintetVerifyPins,
   type SignedUiActionReceipt,
   type SignedWysiwysUiApproval,
+  type UiPolicyReplayOverrides,
 } from "@domclamp/core";
 import type { SqliteWitnessStore } from "./store.ts";
 
@@ -172,7 +177,7 @@ export class DomClampStudioServer {
     }
 
     if (url.pathname === "/api/health" && req.method === "GET") {
-      return this.json({ ok: true, service: "domclamp-studio", version: "0.1.0" });
+      return this.json({ ok: true, service: "domclamp-studio", version: "0.2.0" });
     }
 
     if (!this.isAuthorized(req)) {
@@ -365,6 +370,22 @@ export class DomClampStudioServer {
         const kp = await this.store.getOrCreateReceiptKeyPair();
         const result = await verifyUiReceiptChain(this.store.listReceiptChain(), { pinnedFingerprint: kp.fingerprint });
         return this.json({ result });
+      }
+
+      if (url.pathname === "/api/replay" && req.method === "POST") {
+        const body = (await req.json().catch(() => ({}))) as UiPolicyReplayOverrides;
+        const receipts = this.store.listReceiptChain();
+        const report = replayUiReceiptPolicy(receipts, body);
+        return this.json({ report });
+      }
+
+      if (url.pathname === "/api/quintet/verify" && req.method === "POST") {
+        const body = (await req.json()) as { bundle?: QuintetProofBundle; pins?: QuintetVerifyPins };
+        if (!body.bundle || !body.pins || !body.pins.domclampFingerprint) {
+          return this.json({ error: "Missing required 'bundle' and pinned 'pins.domclampFingerprint' (fail-closed)." }, 400);
+        }
+        const report = await verifyQuintetProofBundle(body.bundle, body.pins);
+        return this.json({ report }, report.valid ? 200 : 409);
       }
 
       return this.json({ error: "Not Found" }, 404);

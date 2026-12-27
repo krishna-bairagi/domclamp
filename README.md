@@ -52,6 +52,29 @@ bun run packages/cli/src/index.ts studio
 
 # 5. Start the JSON-RPC 2.0 Playwright-MCP Airlock server (stdio)
 bun run packages/cli/src/index.ts mcp
+
+# 6. Verify a 5-Plane Autonomous Agent Safety Quintet Ed25519 Proof Bundle (ShroudKey + AlibiLock + RowLatch + IdemSeal + DomClamp)
+bun run packages/cli/src/index.ts quintet demo
+bun run packages/cli/src/index.ts quintet verify ./bundle.json --pins ./pins.json
+
+# 7. Replay historical SQLite UI Action Receipts against stricter IoU, displacement, or destructive-keyword policies
+bun run packages/cli/src/index.ts replay --min-iou 0.95 --max-displacement 2 --extra-keyword publish
+```
+
+---
+
+## Real Playwright Page Adapter (`v0.2.0`)
+
+Wrap any live Playwright `Page` with `clampPlaywrightPage(page, store)` from `@domclamp/daemon` (zero runtime dependency on `playwright-core`) to inject the synchronous capture-phase event delivery lock via `page.addInitScript()`, run live 5-point `elementsFromPoint()` compositor hit-testing & Porter-Duff WCAG visibility audits inside Chromium, block TOCTOU layout shifts before clicks land, and persist hash-chained Ed25519 UI Action Receipts in SQLite WAL:
+
+```ts
+import { clampPlaywrightPage, SqliteWitnessStore } from "@domclamp/daemon";
+
+const store = await SqliteWitnessStore.open(process.cwd());
+const clamped = clampPlaywrightPage(page, store);
+const { seal } = await clamped.observeAndSeal("#save-draft", { contextAnchors: { env: "staging" } });
+const outcome = await clamped.click("#save-draft", { seal, contextAnchors: { env: "staging" } });
+// outcome.allowed === false on 44px toast shift or transparent clickjack overlay — with signed Ed25519 receipt!
 ```
 
 ---
