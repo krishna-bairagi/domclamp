@@ -2,6 +2,14 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [1.2.0] — 2026-12-28
+
+### Red-Team Hardening of WebMCP Proxy & PR Summary Formatter (Claude Opus Audit — P0-DC1..DC3, P1-DC4..DC5)
+- **Immutable Snapshot & Full Schema Audit (`P0-DC1`, `P0-DC2`):** Materializes an allowlist-only, deeply frozen immutable copy of every registered tool (defeating getter traps & post-registration mutation) and recursively audits every string leaf in `inputSchema`, `outputSchema`, and `title`.
+- **Shadowing & Proxy Fidelity (`P0-DC3`, `P1-DC5`):** Enforces `replaceExisting=false` in `provideContext` fallback when the target cannot replace tools, and uses a real ES `Proxy` preserving `clearContext`, `unregisterTool`, and native methods.
+- **HTML/Link/@mention Neutralization (`P1-DC4`):** Escapes `& < > " ' [ ] ( ) ! @ | \`` in `formatQuintetPrCommentMarkdown` to prevent GitHub PR display spoofing, tracking pixels, and team mention pings.
+- **Regression Suite:** Added `tests/e2e/v120_middleware_audit.test.ts` (`58/58` tests passing).
+
 ## [1.1.0] — 2026-12-28
 
 ### W3C WebMCP Runtime Proxy & Unified 5-Plane Quintet PR Summary CLI
