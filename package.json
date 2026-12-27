@@ -1,0 +1,29 @@
+{
+  "name": "domclamp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "dependencies": {
+    "@domclamp/core": "workspace:*",
+    "@domclamp/daemon": "workspace:*",
+    "@domclamp/cli": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.8.3"
+  },
+  "scripts": {
+    "typecheck": "bunx tsc --noEmit",
+    "test": "bun test",
+    "demo": "bun run packages/cli/src/index.ts demo",
+    "preview:playground": "bun run build:playground && bun run scripts/preview-playground.ts",
+    "test:ui": "bun run build:ui && bun run tests/browser/run.ts",
+    "build:playground": "bun build apps/playground/src/main.ts --outdir apps/playground/public --target browser --minify",
+    "build:studio": "bun build apps/studio/src/main.ts --outdir apps/studio/public --target browser --minify",
+    "build:ui": "bun run build:playground && bun run build:studio"
+  }
+}

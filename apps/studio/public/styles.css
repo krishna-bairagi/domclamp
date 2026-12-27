@@ -1,0 +1,44 @@
+.login { margin: 12vh auto 32px; max-width: 430px; padding: 32px; gap: 20px }
+.login label { gap: 7px; font-size: 13px; font-weight: 600 }
+.login input { font-weight: 400; background: #070d17 }
+.login .bad:empty { display: none }
+.login button { min-height: 44px }
+.badge { color: var(--cyan); display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: #0e293d; border: 1px solid #194665 }
+.kpis { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); padding: 19px 0 }
+.kpi { padding: 0 24px; display: grid; gap: 7px }
+.kpi+.kpi { border-left: 1px solid var(--line) }
+.kpi .row { font-size: 13px; gap: 7px; color: var(--muted) }
+.kpi b { font: 500 26px/1.2 var(--mono) }
+.fixture { padding: 18px 22px; gap: 8px; overflow-anchor: none }
+.fixture > .row { justify-content: space-between; gap: 15px }
+.fixture p { margin-top: 5px; font-size: 13px }
+.fixture > span { text-align: right; font: 12px var(--mono) }
+.fixture .target { border-color: #2c5783; color: #c4dff8; background: #162c46 }
+.scroll-list { max-height: 480px; overflow-y: auto; padding-inline: 20px; overflow-anchor: none }
+.scroll-list article:first-child { border: none }
+.empty { text-align: center; padding: 38px 20px }
+.seal-row { padding: 16px 0; gap: 8px; overflow-wrap: anywhere }
+.seal-row+.seal-row { border-top: 1px solid var(--line) }
+.seal-row > .row:first-child { justify-content: space-between }
+.seal-row strong { font-size: 15px; unicode-bidi: isolate }
+select { width: 100%; text-overflow: ellipsis }
+footer { justify-content: center }
+@media (max-width: 960px) {
+  .kpi { padding-inline: 12px }
+  .kpi .row { font-size: 12px }
+  .fixture > .row { justify-content: flex-start }
+  .fixture > span { text-align: left }
+}
+@media (max-width: 680px) {
+  .host { display: none }
+  .kpis { grid-template-columns: repeat(2,1fr); gap: 16px 0 }
+  .kpi:nth-child(odd) { border: 0 }
+  .kpi b { font-size: 21px }
+  .fixture { padding: 14px }
+  .fixture button { font-size: 12px; padding: 9px 10px }
+  .scroll-list { padding-inline: 14px }
+  .login { padding: 24px; margin-top: 8vh }
+  .tools { gap: 6px }
+  .tools button svg { display: none }
+  .tools button,.tools .pill { font-size: 11px; padding-inline: 6px }
+}

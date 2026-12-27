@@ -1,0 +1,58 @@
+name: "DomClamp — Hidden-DOM & Browser-Agent Safety Gate"
+description: "Audit HTML/DOM fixtures for concealed indirect prompt injections, poisoned ARIA attributes, stealth Unicode & unsandboxed cross-origin iframes with SARIF 2.1.0 output."
+inputs:
+  files:
+    description: "Whitespace- or newline-separated HTML/DOM files to audit"
+    required: true
+  sarif-output:
+    description: "Optional SARIF 2.1.0 output path"
+    required: false
+    default: "domclamp.sarif"
+  strict:
+    description: "Fail on high-severity findings in addition to critical"
+    required: false
+    default: "true"
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: "1.3.10"
+    - name: Install DomClamp dependencies
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: bun install --frozen-lockfile
+    - name: Run DomClamp Audit
+      shell: bash
+      env:
+        DC_FILES: ${{ inputs.files }}
+        DC_SARIF: ${{ inputs.sarif-output }}
+        DC_STRICT: ${{ inputs.strict }}
+        DC_ACTION_PATH: ${{ github.action_path }}
+        DC_WORKSPACE: ${{ github.workspace }}
+      run: |
+        set -euo pipefail
+        ARGS=(check)
+        if [[ "$DC_STRICT" == "true" ]]; then ARGS+=(--strict); fi
+        if [[ -n "$DC_SARIF" ]]; then
+          if [[ "$DC_SARIF" = /* ]]; then
+            ARGS+=(--sarif "$DC_SARIF")
+          else
+            ARGS+=(--sarif "$DC_WORKSPACE/$DC_SARIF")
+          fi
+        fi
+        ARGS+=(--)
+        # Handle multi-line inputs safely without executing workspace bunfig.toml / .env! (P1-15)
+        while IFS= read -r line; do
+          for token in $line; do
+            [[ -z "$token" ]] && continue
+            if [[ "$token" = /* ]]; then
+              ARGS+=("$token")
+            else
+              ARGS+=("$DC_WORKSPACE/$token")
+            fi
+          done
+        done <<< "$DC_FILES"
+        cd "$DC_ACTION_PATH"
+        bun run --no-env-file "$DC_ACTION_PATH/packages/cli/src/index.ts" "${ARGS[@]}"

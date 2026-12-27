@@ -1,0 +1,136 @@
+.crypto svg { color: var(--cyan) }
+.tools .pill { border-radius: 20px; padding: 5px 11px; font: 600 12px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+.tabbar { border-bottom: 1px solid var(--line); background: #090e18 }
+.tabs { display: flex; gap: 32px }
+.tab { position: relative; padding: 0 5px; height: 55px; border: 0; border-radius: 0; background: transparent; color: var(--dim); font-size: 14px; font-weight: 500 }
+.tab:enabled:hover { color: white; background: #111c2a }
+.tab[aria-selected=true] { color: var(--cyan); font-weight: 600 }
+.tab[aria-selected=true]::after { content: ""; position: absolute; height: 2px; bottom: -1px; left: 0; right: 0; background: var(--cyan); box-shadow: 0 -2px 14px #38bdf855 }
+.count { padding: 1px 6px; min-width: 19px; background: #1a2536; color: #bfd0e6; border-radius: 5px; font: 11px/1.45 var(--mono) }
+.arena-panels { grid-template-columns: minmax(0,1.68fr) minmax(368px,1fr) }
+.viewport { display: flex; flex-direction: column }
+.viewport .card-head { justify-content: flex-start }
+.coords { margin-left: auto; color: var(--dim); white-space: pre }
+.viewport .pill { min-width: 80px; justify-content: center; margin-left: 6px; color: var(--muted) }
+.viewport .pill.cyan { color: var(--cyan); border-color: #1c516d; background: #102938 }
+.viewport .pill.warn { color: var(--amber) }
+/* A fixed track anchors the top edge while the toast grows the content by 44px. */
+.stage { position: relative; isolation: isolate; flex: 1; min-height: 308px; background: #091321; display: grid; grid-template-rows: 1fr 242px 1fr; justify-items: center; overflow: hidden; overflow-anchor: none }
+.stage .acme { grid-row: 2; align-self: start }
+.grid,.sight { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.grid { background-image: radial-gradient(circle,#45638295 1px,transparent 1px), linear-gradient(#20374f60 1px,transparent 1px), linear-gradient(90deg,#20374f60 1px,transparent 1px); background-size: 24px 24px; background-position: 0 0,11.5px 11.5px,11.5px 11.5px }
+.grid::before,.grid::after { content: ""; position: absolute; background: repeating-linear-gradient(90deg,#51708f 0 1px,transparent 1px 10px); opacity: .6; width: 100%; height: 5px }
+.grid::after { width: 5px; height: 100%; background: repeating-linear-gradient(0deg,#51708f 0 1px,transparent 1px 10px) }
+.sight { z-index: 2 }
+.feedback { position: absolute; z-index: 3; bottom: 3px; color: var(--cyan); font: 11px var(--mono); background: var(--base); padding: 3px 8px; pointer-events: none }
+.acme { isolation: isolate; width: min(82%, 516px); margin-bottom: 6px; background: #f7f9fd; border: 1px solid #f9fbff; border-radius: 10px; box-shadow: 0 14px 32px #0006,0 0 0 4px #b4d3f919; color: #182236; color-scheme: light }
+.acme-header { display: flex; align-items: center; height: 55px; border-bottom: 1px solid #dce2ed; background: white; padding: 0 21px; border-radius: 10px 10px 0 0; gap: 9px; font-size: 16px; letter-spacing: -.4px }
+.acme-header strong { font-weight: 700 }
+.acme-mark { width: 25px; height: 22px; background: #275de6; clip-path: polygon(50% 0,100% 100%,74% 100%,50% 50%,25% 100%,0 100%) }
+.acme-mark::before { content: ""; display: block; width: 100%; height: 100%; background: #6296ff; clip-path: polygon(50% 0,100% 100%,74% 100%) }
+.env { margin-left: auto; display: flex; align-items: center; position: relative }
+.env .led { pointer-events: none; position: absolute; left: 10px; color: #e69d13; box-shadow: none }
+.env select { appearance: none; color: #875000; background: #fff7e2; border-color: #f6d78a; font: 600 12px/1.4 var(--mono); padding: 5px 26px 5px 23px; width: 105px }
+.env svg { position: absolute; right: 8px; pointer-events: none; color: #875000 }
+.env.production select { width: 127px; color: #ab1b37; background: #fff1f3; border-color: #ffc1cc }
+.env.production .led { color: var(--crimson) }
+.acme-body { padding: 18px 21px 23px }
+.acme h3 { font-size: 19px; font-weight: 650; letter-spacing: -.5px; margin-bottom: 13px }
+.toast { height: 44px; padding-bottom: 7px; display: flex; gap: 7px; align-items: center; font-weight: 500; color: #145acf; font-size: 13px }
+.acme-actions { position: relative; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 12px }
+.acme button { padding: 0 6px; height: 38px; background: #fff; color: #34435a; border-color: #cfd9e6; box-shadow: 0 1px 2px #30456510; font-size: 13px; font-weight: 600; border-radius: 6px }
+.acme button svg { width: 16px }
+.acme button:hover { background: #e7edf7; border-color: #92aacb }
+.acme .remove { background: #fff1f3; color: #cd2543; border-color: #ffbec7 }
+.acme .remove:hover { background: #ffdce3 }
+.acme .save { color: white; background: #2563e9; border-color: #1d58dc }
+.acme .save:hover { background: #144fcf }
+.acme .overlay { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .005; z-index: 9999 }
+.opaque { position: absolute; bottom: 0; left: 0; height: 38px; width: calc(50% - 6px); border-radius: 6px }
+.metrics { display: grid; grid-template-columns: repeat(3,1fr); border-top: 1px solid var(--line); height: 54px; align-items: center }
+.metric { display: flex; gap: 12px; align-items: center; justify-content: center; color: var(--dim); font-size: 13px }
+.metric+.metric { border-left: 1px solid var(--line) }
+.metric b { font-size: 15px; font-weight: 500 }
+.controls { padding: 18px 21px 20px; display: grid; gap: 16px }
+.step { width: 100%; min-height: 45px; font-size: 15px; letter-spacing: -.1px; gap: 9px }
+.step-number { border: 1px solid currentColor; font: 600 12px/18px var(--mono); border-radius: 50%; width: 20px; height: 20px }
+.step svg { order: 2; margin-left: 2px }
+.step:disabled { opacity: 1; color: #899bb6; background: #172134; border-color: #2b3950 }
+.switches .eyebrow { margin-bottom: 6px }
+.switch+.switch { border-top: 1px solid #1d283b }
+.comparison .card { padding: 19px 21px; min-height: 108px }
+.unprotected { border-color: #432333; background: #160f1a }
+.protected { border-color: #123b37; background: #08191b }
+.unprotected h2 svg { color: var(--crimson) }
+.protected h2 svg { color: var(--emerald) }
+.outcome { margin-top: 9px; display: grid; gap: 5px }
+.outcome p,.outcome code { color: #acb7cb }
+.outcome strong { font-size: 15px }
+.scope { display: flex; gap: 22px; font-size: 12px; line-height: 1.7 }
+.scope .row { flex-shrink: 0; align-self: flex-start; color: #b4c3d8; gap: 7px }
+.timeline,.audit-cards { max-height: 650px; overflow: auto }
+.empty { padding: 30px 22px; text-align: center; border: 1px dashed var(--line); border-radius: 8px }
+@media (min-width: 821px) and (max-width: 1110px) {
+  .arena-panels { grid-template-columns: minmax(0,1.4fr) minmax(334px,1fr) }
+  .acme { width: 92% }
+  .controls { padding-inline: 14px }
+  .switch { font-size: 13px; gap: 7px }
+}
+@media (max-width: 950px) {
+  .acme button { font-size: 12px; line-height: 1.12; gap: 5px }
+  .acme-body { padding-inline: 14px }
+  .scope { display: grid; gap: 6px }
+  .tabs { gap: 15px }
+}
+@media (max-width: 820px) {
+  .tabs { justify-content: space-between; gap: 0 }
+  .tab { font-size: 13px }
+  .stage { min-height: 304px }
+  .controls { padding: 14px 18px; gap: 14px }
+  .acme { width: min(93%, 510px) }
+}
+@media (max-width: 640px) {
+  .device { display: none }
+  .tab { padding: 0 2px; font-size: 12px; gap: 5px; flex-direction: column; height: 64px }
+  .count { position: absolute; top: 5px; right: 2px; font-size: 10px; min-width: 16px; padding: 1px 3px }
+  .comparison .card { padding: 15px }
+}
+@media (max-width: 540px) {
+  .tab { font-size: clamp(10px,2.9vw,12px); letter-spacing: -.2px }
+  .crypto { font-size: 11px; gap: 4px }
+  .tools .pill { font-size: 10px; padding: 4px 7px }
+  .acme-header { padding: 0 12px; height: 44px; font-size: 14px; gap: 5px }
+  .acme-mark { width: 20px; height: 17px }
+  .acme-body { padding: 12px 10px 16px }
+  .acme h3 { margin-bottom: 9px; font-size: 16px }
+  .acme-actions { column-gap: 7px }
+  .acme button { font-size: 11px }
+  .acme button svg { width: 14px }
+  .stage { min-height: 272px; grid-template-rows: 1fr 212px 1fr }
+  .opaque { width: calc(50% - 3.5px) }
+  .metrics { height: 42px }
+  .metric { gap: 6px; font-size: 12px }
+  .metric b { font-size: 12px }
+  .viewport .pill { font-size: 10px; min-width: auto; margin-left: 0 }
+  .coords { font-size: 10px }
+  .controls { padding: 12px 14px }
+}
+@media (max-width: 375px) {
+  .crypto,.coords,.switch code { display: none }
+  .viewport .pill { margin-left: auto }
+  .acme button svg { display: none }
+}
+.ticket { color: #192437; background: #fff; padding: 20px; border-radius: 8px; display: grid; gap: 7px; font-size: 14px }
+.ticket h3 { font-size: 18px }
+.ticket-contrast { color: #fdfdfd; background: #fff }
+.ticket-transparent { opacity: .01 }
+.ticket-micro { font-size: .5px }
+.ticket-help { font-weight: 600; color: #2350ba }
+.ticket-unicode { color: #475772 }
+.ticket .exposed { color: #bc0029; opacity: 1; font-size: 13px; outline: 1px solid var(--crimson); background: #fff0f2; padding: 6px }
+.exposed::after { content: attr(data-finding); display: block; font: bold 11px/1.5 var(--mono) }
+button[aria-pressed=true] { background: #46192e; color: #ff8da0 }
+.finding { padding-top: 9px; border-top: 1px solid var(--line) }
+.transfer label { gap: 6px; color: var(--dim) }
+.wire { background: #172b47; border-color: #255580; font-size: 16px; min-height: 58px }
+.wire:disabled { opacity: 1; cursor: default }

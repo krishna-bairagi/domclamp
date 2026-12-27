@@ -1,0 +1,82 @@
+# DomClamp — Deterministic Browser-Agent DOM Witness, TOCTOU Airlock & Hidden-AXTree Firewall
+
+[![CI](https://github.com/krishna-bairagi/domclamp/actions/workflows/ci.yml/badge.svg)](https://github.com/krishna-bairagi/domclamp/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-emerald.svg)](LICENSE)
+
+> **Let your AI agent drive a real browser. Never let a 44px async layout shift, transparent `z-index:9999` clickjack overlay, or `1.02:1`-contrast hidden DOM prompt injection hijack the click.**
+
+**Live Zero-Mock Browser Playground (Runs `@domclamp/core` Against Your Actual Live Browser DOM):**
+[https://domclamp-playground-krishna-bairagis-projects-3d510404.vercel.app](https://domclamp-playground-krishna-bairagis-projects-3d510404.vercel.app)
+
+---
+
+## Completing the 5-Layer Autonomous Agent Safety Quintet
+
+| Layer | Flagship | Exact Non-Overlapping Responsibility |
+| :--- | :--- | :--- |
+| **1. Secrets & Egress** | **[ShroudKey](https://github.com/krishna-bairagi/shroudkey)** | Secrets, network egress, AWS SigV4, Tier-2 TLS & MCP rug-pull firewall. |
+| **2. Code Causality** | **[AlibiLock](https://github.com/krishna-bairagi/alibilock)** | Coding-agent transcript causality & anti-test-gaming verification. |
+| **3. Internal SQL** | **[RowLatch](https://github.com/krishna-bairagi/rowlatch)** | Postgres/SQLite FK cascade prover, DDL lock analyzer, CAS UNDO & PGv3 proxy. |
+| **4. External APIs** | **[IdemSeal](https://github.com/krishna-bairagi/idemseal)** | External API idempotency, 504 read-back, Deferred Escrow Outbox & LIFO sagas. |
+| **5. Browser / UI** | **`DomClamp`** | **Browser-agent DOM witness, two-phase TOCTOU layout-shift airlock, hidden-AXTree WCAG firewall & hash-chained Ed25519 UI receipts.** |
+
+---
+
+## Honest Engineering Scope (Zero Magic Promises)
+
+- **Browser/CDP-Backed Agents Only:** DomClamp protects browser-backed agents (`Playwright MCP`, `Browser-Use`, `Stagehand`, `Puppeteer`, Chrome CDP). Native OS desktop windows without a DOM (Citrix/macOS/Windows) are explicitly out of scope.
+- **Hidden-Channel Reduction (Not Visible-Text Magic):** The deterministic visibility firewall reduces *hidden-channel* indirect prompt injection (collapsed ancestor opacity, zero-area `clip-path`, off-viewport, micro-font, Porter-Duff WCAG contrast collapse, `aria-label` divergence, zero-width BiDi stealth). Plainly visible human-readable prompt injection is out of scope.
+- **Strict Tri-State Fail-Closed Verdicts (`WITNESSED_ALLOW` | `WITNESSED_DENY` | `OPAQUE_SURFACE_BLOCKED`):** Cross-origin out-of-process iframes (OOPIFs), closed Shadow DOM, `<canvas>`/WebGL surfaces, 3D transforms, and raster `background-image` backdrops NEVER silently pass as `WITNESSED_ALLOW`.
+
+---
+
+## Quick Start
+
+```bash
+git clone https://github.com/krishna-bairagi/domclamp.git
+cd domclamp
+bun install
+
+# 1. Build both browser apps and preview the playground on 127.0.0.1:4173
+bun run build:ui
+bun run preview:playground
+
+# 2. Run unit, dual-precision corpus (10 traps + 8 controls, 0% FPR) & daemon/MCP/Studio E2E tests
+bun test
+
+# 3. Audit HTML/DOM fixtures for concealed prompt injections & unsandboxed iframes (SARIF 2.1.0)
+bun run packages/cli/src/index.ts check ./page.html --strict --sarif domclamp.sarif
+
+# 4. Launch the authenticated Local Live Web Studio (127.0.0.1:7671)
+bun run packages/cli/src/index.ts studio
+
+# 5. Start the JSON-RPC 2.0 Playwright-MCP Airlock server (stdio)
+bun run packages/cli/src/index.ts mcp
+```
+
+---
+
+## Browser apps
+
+In the playground, seal **Save Draft**, enable **Async toast shift**, then fire the agent click. The unprotected side reports the first element at the sealed coordinates. The protected side samples two animation frames and dispatches a guarded JavaScript click inside the local panel. No production operations or payments run. Arena seals last two minutes and wire approvals last five. Keys and receipts are scoped to the page.
+
+DOM X-Ray shows a projection of ticket text and ARIA names. It expands hidden Unicode and measures the original styles before highlighting. The approval lab changes a form’s target and destination for the cross-origin test without navigating away. The static auditor keeps source inert and exports SARIF 2.1.0.
+
+In Studio, paste the bearer token printed by the CLI. A launcher can also put it in the URL fragment (`#token=…`). A legacy query token reaches the server on the initial navigation, so prefer the fragment. Studio clears either token from the URL and authenticates API requests and the event stream with a Bearer header. Reloading requires a new connection.
+
+Use **Seal target**, **Sign approval**, then **Verify action** to append a signed receipt. Repeating verification demonstrates nonce replay protection. Studio persists seals and receipts in the local project database. Approval downloads authorize a single action and should be kept private.
+
+The Vercel project `domclamp-playground` can build from the repo root using `vercel.json`. Only `apps/playground/public` is published. The local preview uses the same response headers.
+
+Run the browser suite with Google Chrome installed. Set `CHROME_BIN` to use another Chromium executable.
+
+```bash
+bun add --no-save playwright-core@1.55.0
+bun run test:ui
+```
+
+---
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE).

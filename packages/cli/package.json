@@ -1,0 +1,12 @@
+{
+  "name": "@domclamp/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "domclamp": "./src/index.ts"
+  },
+  "dependencies": {
+    "@domclamp/core": "workspace:*",
+    "@domclamp/daemon": "workspace:*"
+  }
+}

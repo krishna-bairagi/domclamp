@@ -1,0 +1,63 @@
+name: DomClamp CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-bun-node22:
+    name: Typecheck, Unit, Corpus (0% FPR) & E2E (Node 22 + Bun)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile || bun install
+      - run: bun run typecheck
+      - run: bun test
+      - run: bun run demo
+
+  test-bun-node24:
+    name: Typecheck & Full Suite (Node 24 + Bun)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile || bun install
+      - run: bun run typecheck
+      - run: bun test
+
+  build-bundles-verify:
+    name: Build Playground & Studio Bundles + CSP Safety Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile || bun install
+      - run: bun run build:ui
+      - name: Verify zero innerHTML or eval in UI sources
+        run: |
+          if grep -rnE "innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|onclick=" apps; then
+            echo "Unsafe DOM sink found!"
+            exit 1
+          fi
+          test -s apps/playground/public/main.js
+          test -s apps/studio/public/main.js
+          echo "Bundles verified clean."
+      - name: Exercise live DOM, Web Crypto, CSP and authenticated Studio in Chrome
+        run: |
+          bun add --no-save playwright-core@1.55.0
+          CHROME_BIN="$(command -v google-chrome)" bun run test:ui
