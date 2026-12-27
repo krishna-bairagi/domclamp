@@ -19,6 +19,7 @@
   "scripts": {
     "typecheck": "bunx tsc --noEmit",
     "test": "bun test",
+    "build:cli": "bun build packages/cli/src/index.ts --outfile dist/domclamp.js --target bun",
     "demo": "bun run packages/cli/src/index.ts demo",
     "preview:playground": "bun run build:playground && bun run scripts/preview-playground.ts",
     "test:ui": "bun run build:ui && bun run tests/browser/run.ts",
