@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import {
   auditHtmlDocument,
+  auditWebMcpDeclarations,
   buildSarifReport,
   DOMCLAMP_SCENARIOS,
   generateEd25519KeyPair,
@@ -17,6 +18,7 @@ import {
   type QuintetVerifyPins,
   type SignedUiActionReceipt,
   type UiPolicyReplayOverrides,
+  type WebMcpToolDeclaration,
 } from "@domclamp/core";
 import {
   DomClampStudioServer,
@@ -241,6 +243,27 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   if (cmd === "demo") return cmdDemo();
   if (cmd === "doctor") return cmdDoctor();
   if (cmd === "check") return cmdCheck(positional.slice(1), flags);
+
+  if (cmd === "webmcp-audit") {
+    const file = positional[1];
+    if (!file) {
+      console.error("Usage: domclamp webmcp-audit <tools.json> [--allow-origin <origin>] [--json]");
+      return 2;
+    }
+    const raw = JSON.parse(readFileSync(resolve(cwd, file), "utf8")) as WebMcpToolDeclaration[] | { tools: WebMcpToolDeclaration[] };
+    const decls = Array.isArray(raw) ? raw : raw.tools ?? [];
+    const allowedActionOrigins = typeof flags["allow-origin"] === "string" ? flags["allow-origin"].split(",").map((s) => s.trim()).filter(Boolean) : [];
+    const report = auditWebMcpDeclarations(decls, { allowedActionOrigins });
+    if (flags.json === true) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(`DomClamp WebMCP Audit: ${report.allowed ? "ALLOWED" : "BLOCKED"} (${report.toolsScanned} tools, ${report.blockCount} blocks)`);
+      for (const f of report.findings) {
+        console.log(`  [${f.severity.toUpperCase()}] ${f.code} (${f.toolName}): ${f.reason}`);
+      }
+    }
+    return report.allowed ? 0 : 2;
+  }
 
   if (cmd === "replay") {
     const store = await SqliteWitnessStore.open(cwd);
