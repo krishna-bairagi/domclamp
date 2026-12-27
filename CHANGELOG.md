@@ -2,6 +2,13 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [0.9.0] — 2026-12-28
+
+### Unified OASIS SARIF 2.1.0 & GitHub PR Code Scanning
+- **WebMCP SARIF 2.1.0 (`buildWebMcpSarif`):** Emits OASIS SARIF 2.1.0 (`DOMCLAMP.WEBMCP_*`) via `domclamp webmcp-audit <tools.json> --sarif <out>` for native GitHub PR Code Scanning annotations.
+- **GitHub Action (`action.yml`):** Added `webmcp-sarif` input running isolated via `--no-env-file`.
+- **Tests:** Added `tests/e2e/v090_sarif_audit.test.ts` (`53/53` tests passing).
+
 ## [0.8.0] — 2026-12-28
 
 ### Security Hardening (Claude Opus Red-Team Audit — P0-16, P0-20, Bonus P0 & P1s)

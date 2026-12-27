@@ -7,6 +7,7 @@ import {
   auditWebMcpDeclarations,
   buildQuintetOtlpTraceBundle,
   buildSarifReport,
+  buildWebMcpSarif,
   DOMCLAMP_SCENARIOS,
   formatQuintetComplianceMarkdown,
   generateEd25519KeyPair,
@@ -250,13 +251,19 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   if (cmd === "webmcp-audit") {
     const file = positional[1];
     if (!file) {
-      console.error("Usage: domclamp webmcp-audit <tools.json> [--allow-origin <origin>] [--json]");
+      console.error("Usage: domclamp webmcp-audit <tools.json> [--allow-origin <origin>] [--sarif webmcp.sarif] [--json]");
       return 2;
     }
     const raw = JSON.parse(readFileSync(resolve(cwd, file), "utf8")) as WebMcpToolDeclaration[] | { tools: WebMcpToolDeclaration[] };
     const decls = Array.isArray(raw) ? raw : raw.tools ?? [];
     const allowedActionOrigins = typeof flags["allow-origin"] === "string" ? flags["allow-origin"].split(",").map((s) => s.trim()).filter(Boolean) : [];
     const report = auditWebMcpDeclarations(decls, { allowedActionOrigins });
+    if (typeof flags.sarif === "string") {
+      const sarifOut = resolve(cwd, flags.sarif);
+      mkdirSync(dirname(sarifOut), { recursive: true });
+      writeFileSync(sarifOut, JSON.stringify(buildWebMcpSarif(report, file, "0.9.0"), null, 2) + "\n", "utf8");
+      console.log(`Wrote SARIF 2.1.0 report to ${flags.sarif}`);
+    }
     if (flags.json === true) {
       console.log(JSON.stringify(report, null, 2));
     } else {

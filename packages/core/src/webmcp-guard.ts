@@ -185,3 +185,55 @@ export function auditWebMcpDeclarations(
     findings,
   };
 }
+
+/**
+ * Formats a DomClamp W3C WebMCP Audit Report into OASIS SARIF 2.1.0
+ * for native GitHub PR Code Scanning annotations.
+ */
+export function buildWebMcpSarif(
+  report: WebMcpAuditReport,
+  artifactUri = "webmcp-tools.json",
+  version = "0.9.0"
+): Record<string, unknown> {
+  const ruleMap = new Map<string, Record<string, unknown>>();
+  for (const f of report.findings) {
+    const id = `DOMCLAMP.${f.code}`;
+    if (!ruleMap.has(id)) {
+      ruleMap.set(id, {
+        id,
+        shortDescription: { text: `DomClamp W3C WebMCP airlock rule: ${f.code}` },
+        defaultConfiguration: { level: f.severity === "block" ? "error" : "warning" },
+      });
+    }
+  }
+  return {
+    $schema: "https://json.schemastore.org/sarif-2.1.0.json",
+    version: "2.1.0",
+    runs: [
+      {
+        tool: {
+          driver: {
+            name: "DomClamp",
+            version,
+            informationUri: "https://github.com/krishna-bairagi/domclamp",
+            rules: Array.from(ruleMap.values()),
+          },
+        },
+        results: report.findings.map((f) => ({
+          ruleId: `DOMCLAMP.${f.code}`,
+          level: f.severity === "block" ? "error" : "warning",
+          message: { text: `[${f.toolName}] ${f.reason}` },
+          locations: [
+            {
+              physicalLocation: {
+                artifactLocation: { uri: artifactUri },
+                region: { startLine: 1 },
+              },
+            },
+          ],
+          properties: { code: f.code, toolName: f.toolName },
+        })),
+      },
+    ],
+  };
+}
