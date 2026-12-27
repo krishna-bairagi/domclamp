@@ -12,10 +12,40 @@ export interface ExternalPlaneArtifact {
   domainPrefix?: string;
 }
 
+export interface NativeShroudKeyReceipt {
+  schema: "shroudkey.receipt.v1";
+  sessionId: string;
+  generatedAt: string;
+  agent: string;
+  mode: "enforce" | "learn";
+  eventCount: number;
+  headHash: string;
+  stats: Record<string, unknown>;
+  publicKeyPem: string;
+  signatureBase64: string;
+  events?: unknown[];
+}
+
+export interface NativeAlibiLockDossier {
+  schema: "alibilock.dossier.v1";
+  generatedAt: string;
+  repoName?: string;
+  commitSha?: string;
+  report: Record<string, unknown>;
+  reportSha256: string;
+  publicKeyPem: string;
+  signatureBase64: string;
+}
+
+export type QuintetExternalPlaneInput =
+  | ExternalPlaneArtifact
+  | NativeShroudKeyReceipt
+  | NativeAlibiLockDossier;
+
 export interface QuintetProofBundle {
   schemaVersion: "quintet.proof.v1";
-  shroudkey?: ExternalPlaneArtifact;
-  alibilock?: ExternalPlaneArtifact;
+  shroudkey?: ExternalPlaneArtifact | NativeShroudKeyReceipt;
+  alibilock?: ExternalPlaneArtifact | NativeAlibiLockDossier;
   rowlatch?: ExternalPlaneArtifact;
   idemseal?: ExternalPlaneArtifact;
   domclamp: SignedUiActionReceipt;
@@ -79,19 +109,138 @@ export async function signExternalPlaneArtifact(
   };
 }
 
-async function verifyExternalPlaneArtifact(
-  plane: Exclude<QuintetPlaneName, "domclamp">,
-  artifact: ExternalPlaneArtifact,
+function base64ToBytes(b64: string): Uint8Array {
+  const clean = b64.replace(/\s+/g, "");
+  const bin = atob(clean);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function pemToDer(pem: string): Uint8Array {
+  const b64 = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  return base64ToBytes(b64);
+}
+
+function isNativeShroudKeyReceipt(x: unknown): x is NativeShroudKeyReceipt {
+  return Boolean(x && typeof x === "object" && (x as { schema?: unknown }).schema === "shroudkey.receipt.v1");
+}
+
+function isNativeAlibiLockDossier(x: unknown): x is NativeAlibiLockDossier {
+  return Boolean(x && typeof x === "object" && (x as { schema?: unknown }).schema === "alibilock.dossier.v1");
+}
+
+async function verifyNativeShroudKeyReceipt(
+  receipt: NativeShroudKeyReceipt,
   pinnedFingerprint: string | undefined
 ): Promise<{ valid: boolean; payloadSha256: string; fingerprint: string; errors: string[] }> {
   const errors: string[] = [];
-  const canonical = canonicalJson(artifact.payload);
+  const signingPayload = canonicalJson({
+    schema: receipt.schema,
+    sessionId: receipt.sessionId,
+    generatedAt: receipt.generatedAt,
+    agent: receipt.agent,
+    mode: receipt.mode,
+    eventCount: receipt.eventCount,
+    headHash: receipt.headHash,
+    stats: receipt.stats,
+    publicKeyPem: receipt.publicKeyPem,
+  });
+  const enc = new TextEncoder();
+  const payloadSha256 = await sha256Hex(enc.encode(signingPayload));
+  const fingerprint = receipt.publicKeyPem ? await sha256Hex(enc.encode(receipt.publicKeyPem.trim())) : "";
+
+  if (!pinnedFingerprint || !/^[0-9a-f]{64}$/i.test(pinnedFingerprint)) {
+    errors.push("Missing or invalid 64-hex pinned fingerprint (fail-closed).");
+  } else if (fingerprint.toLowerCase() !== pinnedFingerprint.toLowerCase()) {
+    errors.push("Pinned fingerprint mismatch.");
+  }
+
+  try {
+    const spkiDer = pemToDer(receipt.publicKeyPem);
+    const spkiCopy = new Uint8Array(spkiDer.byteLength);
+    spkiCopy.set(spkiDer);
+    const pubKey = await crypto.subtle.importKey("spki", spkiCopy, { name: "Ed25519" }, false, ["verify"]);
+    const sig = base64ToBytes(receipt.signatureBase64);
+    const sigCopy = new Uint8Array(sig.byteLength);
+    sigCopy.set(sig);
+    const msg = enc.encode(signingPayload);
+    const msgCopy = new Uint8Array(msg.byteLength);
+    msgCopy.set(msg);
+    const ok = await crypto.subtle.verify({ name: "Ed25519" }, pubKey, sigCopy, msgCopy);
+    if (!ok) errors.push("Native ShroudKey Ed25519 signature verification failed.");
+  } catch (err) {
+    errors.push(`Native ShroudKey crypto error: ${(err as Error).message}`);
+  }
+
+  return { valid: errors.length === 0, payloadSha256, fingerprint, errors };
+}
+
+async function verifyNativeAlibiLockDossier(
+  dossier: NativeAlibiLockDossier,
+  pinnedFingerprint: string | undefined
+): Promise<{ valid: boolean; payloadSha256: string; fingerprint: string; errors: string[] }> {
+  const errors: string[] = [];
+  const enc = new TextEncoder();
+  const computedReportSha = await sha256Hex(enc.encode(canonicalJson(dossier.report)));
+  if (computedReportSha !== dossier.reportSha256) {
+    errors.push(`Native AlibiLock report SHA-256 mismatch (${dossier.reportSha256} != ${computedReportSha}).`);
+  }
+
+  let fingerprint = "";
+  try {
+    const spkiDer = pemToDer(dossier.publicKeyPem);
+    fingerprint = await sha256Hex(spkiDer);
+    if (!pinnedFingerprint || !/^[0-9a-f]{64}$/i.test(pinnedFingerprint)) {
+      errors.push("Missing or invalid 64-hex pinned fingerprint (fail-closed).");
+    } else if (fingerprint.toLowerCase() !== pinnedFingerprint.toLowerCase()) {
+      errors.push("Pinned fingerprint mismatch.");
+    }
+
+    const signedPayload = canonicalJson({
+      schema: "alibilock.dossier.v1",
+      repoName: dossier.repoName ?? null,
+      commitSha: dossier.commitSha ?? null,
+      reportSha256: dossier.reportSha256,
+    });
+    const spkiCopy = new Uint8Array(spkiDer.byteLength);
+    spkiCopy.set(spkiDer);
+    const pubKey = await crypto.subtle.importKey("spki", spkiCopy, { name: "Ed25519" }, false, ["verify"]);
+    const sig = base64ToBytes(dossier.signatureBase64);
+    const sigCopy = new Uint8Array(sig.byteLength);
+    sigCopy.set(sig);
+    const msg = enc.encode(signedPayload);
+    const msgCopy = new Uint8Array(msg.byteLength);
+    msgCopy.set(msg);
+    const ok = await crypto.subtle.verify({ name: "Ed25519" }, pubKey, sigCopy, msgCopy);
+    if (!ok) errors.push("Native AlibiLock Ed25519 signature verification failed.");
+  } catch (err) {
+    errors.push(`Native AlibiLock crypto error: ${(err as Error).message}`);
+  }
+
+  return { valid: errors.length === 0, payloadSha256: computedReportSha, fingerprint, errors };
+}
+
+async function verifyExternalPlaneArtifact(
+  plane: Exclude<QuintetPlaneName, "domclamp">,
+  artifact: QuintetExternalPlaneInput,
+  pinnedFingerprint: string | undefined
+): Promise<{ valid: boolean; payloadSha256: string; fingerprint: string; errors: string[] }> {
+  if (plane === "shroudkey" && isNativeShroudKeyReceipt(artifact)) {
+    return verifyNativeShroudKeyReceipt(artifact, pinnedFingerprint);
+  }
+  if (plane === "alibilock" && isNativeAlibiLockDossier(artifact)) {
+    return verifyNativeAlibiLockDossier(artifact, pinnedFingerprint);
+  }
+  const ext = artifact as ExternalPlaneArtifact;
+  const errors: string[] = [];
+  const canonical = canonicalJson(ext.payload);
   const payloadBytes = new TextEncoder().encode(canonical);
   const computedSha = await sha256Hex(payloadBytes);
   let computedFp = "";
 
-  if (computedSha !== artifact.payloadSha256) {
-    errors.push(`Payload SHA-256 mismatch (${artifact.payloadSha256} != ${computedSha}).`);
+  if (computedSha !== ext.payloadSha256) {
+    errors.push(`Payload SHA-256 mismatch (${ext.payloadSha256} != ${computedSha}).`);
   }
   if (!pinnedFingerprint || !/^[0-9a-f]{64}$/i.test(pinnedFingerprint)) {
     errors.push("Missing or invalid 64-hex pinned fingerprint (fail-closed).");
@@ -99,19 +248,19 @@ async function verifyExternalPlaneArtifact(
 
   // IdemSeal v0.1/v0.2 receipts use explicit domain separation `idemseal.receipt.v1:`
   const effectiveDomain =
-    artifact.domainPrefix !== undefined
-      ? artifact.domainPrefix
-      : plane === "idemseal" && artifact.payload.schemaVersion === "idemseal.receipt.v1"
+    ext.domainPrefix !== undefined
+      ? ext.domainPrefix
+      : plane === "idemseal" && ext.payload.schemaVersion === "idemseal.receipt.v1"
         ? "idemseal.receipt.v1:"
         : "";
 
   try {
-    const pubBytes = hexToBytes(artifact.publicKeyHex);
+    const pubBytes = hexToBytes(ext.publicKeyHex);
     if (pubBytes.length !== 32) {
       errors.push(`Invalid Ed25519 public key length (${pubBytes.length}).`);
     } else {
       computedFp = await sha256Hex(pubBytes);
-      if (computedFp !== artifact.keyFingerprint) {
+      if (computedFp !== ext.keyFingerprint) {
         errors.push("Key fingerprint mismatch.");
       }
       if (pinnedFingerprint && computedFp.toLowerCase() !== pinnedFingerprint.toLowerCase()) {
@@ -120,7 +269,7 @@ async function verifyExternalPlaneArtifact(
       const pubCopy = new Uint8Array(pubBytes.byteLength);
       pubCopy.set(pubBytes);
       const key = await crypto.subtle.importKey("raw", pubCopy, { name: "Ed25519" }, false, ["verify"]);
-      const sigBytes = hexToBytes(artifact.signatureHex);
+      const sigBytes = hexToBytes(ext.signatureHex);
       const sigCopy = new Uint8Array(sigBytes.byteLength);
       sigCopy.set(sigBytes);
       const sigInput = effectiveDomain ? new TextEncoder().encode(effectiveDomain + canonical) : payloadBytes;
@@ -180,7 +329,7 @@ export async function verifyQuintetProofBundle(
 
   const checkLinkedPlane = async (
     plane: Exclude<QuintetPlaneName, "domclamp">,
-    artifact: ExternalPlaneArtifact | undefined,
+    artifact: QuintetExternalPlaneInput | undefined,
     pin: string | undefined,
     expectedLinkHash: string | undefined
   ): Promise<void> => {

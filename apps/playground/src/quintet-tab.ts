@@ -121,9 +121,9 @@ export function quintetTab(): HTMLElement {
   async function render() {
     if (!cleanBundle || !pins) return;
     const working: QuintetProofBundle = structuredClone(cleanBundle);
-    if (tamperedPlane === "shroudkey" && working.shroudkey) {
+    if (tamperedPlane === "shroudkey" && working.shroudkey && "payload" in working.shroudkey) {
       working.shroudkey.payload = { ...working.shroudkey.payload, action: "ALLOW" };
-    } else if (tamperedPlane === "alibilock" && working.alibilock) {
+    } else if (tamperedPlane === "alibilock" && working.alibilock && "payload" in working.alibilock) {
       working.alibilock.payload = { ...working.alibilock.payload, verdict: "VERIFIED" };
     } else if (tamperedPlane === "rowlatch" && working.rowlatch) {
       working.rowlatch.payload = { ...working.rowlatch.payload, rowsSaved: 0 };
