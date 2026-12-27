@@ -293,6 +293,72 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
 
   if (cmd === "quintet") {
     const sub = positional[1];
+    if (sub === "bundle") {
+      const dcFile = typeof flags.domclamp === "string" ? flags.domclamp : undefined;
+      if (!dcFile || !existsSync(resolve(cwd, dcFile))) {
+        console.error(
+          "Usage: domclamp quintet bundle --domclamp <dc.json> [--shroudkey <sk.json>] [--alibilock <al.json>] [--rowlatch <rl.json>] [--idemseal <is.json>] [--out bundle.json] [--pins-out pins.json] [--otlp-out otlp.json]"
+        );
+        return 2;
+      }
+      const domclamp = JSON.parse(readFileSync(resolve(cwd, dcFile), "utf8")) as SignedUiActionReceipt;
+      const bundle: QuintetProofBundle = { schemaVersion: "quintet.proof.v1", domclamp };
+      const pins: QuintetVerifyPins = { domclampFingerprint: domclamp.keyFingerprint };
+      const enc = new TextEncoder();
+      const pemFp = async (pem: string, rawDer: boolean): Promise<string> => {
+        if (!rawDer) {
+          const buf = await crypto.subtle.digest("SHA-256", enc.encode(pem.trim()));
+          return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+        }
+        const b64 = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const buf = await crypto.subtle.digest("SHA-256", bytes);
+        return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+      };
+      if (typeof flags.shroudkey === "string" && existsSync(resolve(cwd, flags.shroudkey))) {
+        const sk = JSON.parse(readFileSync(resolve(cwd, flags.shroudkey), "utf8"));
+        bundle.shroudkey = sk;
+        pins.shroudkeyFingerprint = sk.schema === "shroudkey.receipt.v1" ? await pemFp(sk.publicKeyPem, false) : sk.keyFingerprint;
+      }
+      if (typeof flags.alibilock === "string" && existsSync(resolve(cwd, flags.alibilock))) {
+        const al = JSON.parse(readFileSync(resolve(cwd, flags.alibilock), "utf8"));
+        bundle.alibilock = al;
+        pins.alibilockFingerprint = al.schema === "alibilock.dossier.v1" ? await pemFp(al.publicKeyPem, true) : al.keyFingerprint;
+      }
+      if (typeof flags.rowlatch === "string" && existsSync(resolve(cwd, flags.rowlatch))) {
+        const rl = JSON.parse(readFileSync(resolve(cwd, flags.rowlatch), "utf8"));
+        bundle.rowlatch = rl;
+        pins.rowlatchFingerprint = rl.keyFingerprint;
+      }
+      if (typeof flags.idemseal === "string" && existsSync(resolve(cwd, flags.idemseal))) {
+        const is = JSON.parse(readFileSync(resolve(cwd, flags.idemseal), "utf8"));
+        bundle.idemseal = is;
+        pins.idemsealFingerprint = is.keyFingerprint;
+      }
+      const report = await verifyQuintetProofBundle(bundle, pins);
+      if (typeof flags.out === "string") {
+        mkdirSync(dirname(resolve(cwd, flags.out)), { recursive: true });
+        writeFileSync(resolve(cwd, flags.out), JSON.stringify(bundle, null, 2) + "\n", "utf8");
+      }
+      if (typeof flags["pins-out"] === "string") {
+        mkdirSync(dirname(resolve(cwd, flags["pins-out"])), { recursive: true });
+        writeFileSync(resolve(cwd, flags["pins-out"]), JSON.stringify(pins, null, 2) + "\n", "utf8");
+      }
+      if (typeof flags["otlp-out"] === "string") {
+        const otlp = await buildQuintetOtlpTraceBundle(bundle, report);
+        mkdirSync(dirname(resolve(cwd, flags["otlp-out"])), { recursive: true });
+        writeFileSync(resolve(cwd, flags["otlp-out"]), JSON.stringify(otlp, null, 2) + "\n", "utf8");
+      }
+      if (flags.json === true) {
+        console.log(JSON.stringify({ valid: report.valid, verifiedPlanesCount: report.verifiedPlanesCount, quintetRootSha256: report.quintetRootSha256, pins, report }, null, 2));
+      } else {
+        console.log(`Quintet Bundle: ${report.valid ? "VERIFIED" : "INVALID"} (${report.verifiedPlanesCount}/5 planes, root=${report.quintetRootSha256.slice(0, 16)}...)`);
+        if (!report.valid) console.error("  - " + report.errors.join("\n  - "));
+      }
+      return report.valid ? 0 : 1;
+    }
     if (sub === "verify") {
       const bundleFile = positional[2];
       const pinsFile = typeof flags.pins === "string" ? flags.pins : undefined;
