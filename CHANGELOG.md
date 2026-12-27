@@ -2,6 +2,13 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [0.7.0] - 2026-12-28
+
+### Added
+- **EU AI Act Art. 12/14/15, EU CRA Annex I & SOC 2 CC6.1/CC7.2/CC8.1 Compliance Evidence Pack (`buildQuintetCompliancePack` + `domclamp quintet compliance`)**: maps verified 5-plane Ed25519 Quintet receipts into auditor-ready JSON/Markdown evidence packs — live in the Vercel Playground.
+- **Native 5-Plane Cross-Flagship SPKI-PEM Interop + `domclamp quintet bundle` & `domclamp quintet export-otlp` CLI**: verifies real exported `ShroudKey` & `AlibiLock` SPKI-PEM receipts alongside `RowLatch`, `IdemSeal`, and `DomClamp` with zero manual key conversion.
+- **Interactive W3C WebMCP Airlock Playground**, `domclamp webmcp-audit` CLI, SLSA Build Provenance (`release.yml`), and hardened `--no-env-file` Composite Action (`action.yml`).
+
 ## [0.6.0] — 2026-12-28
 
 ### Added

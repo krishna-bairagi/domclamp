@@ -1,6 +1,6 @@
 {
   "name": "@domclamp/cli",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "bin": {
     "domclamp": "./src/index.ts"
