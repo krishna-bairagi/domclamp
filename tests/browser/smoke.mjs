@@ -9,6 +9,9 @@ try {
   const page = await browser.newPage({ viewport: { width: 1360, height: 880 } });
   const errors = [];
   page.on("pageerror", err => errors.push(err.message));
+  page.on("response", res => {
+    if (res.status() >= 400) errors.push(`HTTP ${res.status()}: ${res.url()}`);
+  });
   page.on("console", line => {
     if (/Content Security Policy/i.test(line.text())) errors.push(line.text());
   });
@@ -70,8 +73,12 @@ try {
   await see("Chain (10) · Invalid");
   await page.locator("textarea").fill("<p>Clean</p>");
   await see("No static findings.");
+  await tab("Nav & Upload (v0.3)");
+  await see("SSRF_PRIVATE_HOST_BLOCKED");
+  await click("Double-Extension Spoof");
+  await see("DOWNLOAD_DOUBLE_EXTENSION_BLOCKED");
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const name of ["Receipt Ledger", "DOM X-Ray", "Approval Lab", "TOCTOU Arena"]) {
+  for (const name of ["Receipt Ledger", "Nav & Upload (v0.3)", "DOM X-Ray", "Approval Lab", "TOCTOU Arena"]) {
     await tab(name);
     await fit();
   }
