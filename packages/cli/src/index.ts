@@ -3,8 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import {
+  auditBrowserStoragePolicy,
   auditHtmlDocument,
   auditWebMcpDeclarations,
+  buildBrowserStorageSarif,
   buildQuintetOtlpTraceBundle,
   buildSarifReport,
   buildWebMcpSarif,
@@ -19,6 +21,7 @@ import {
   verifyQuintetProofBundle,
   verifyUiActionReceipt,
   verifyUiReceiptChain,
+  type BrowserStorageSnapshot,
   type QuintetProofBundle,
   type QuintetVerifyPins,
   type SignedUiActionReceipt,
@@ -32,7 +35,7 @@ import {
   SqliteWitnessStore,
 } from "@domclamp/daemon";
 
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 const BOOLEAN_FLAGS = new Set(["json", "strict", "help", "version"]);
 
 function parseBool(v: string): boolean | string {
@@ -264,6 +267,35 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   if (cmd === "demo") return cmdDemo();
   if (cmd === "doctor") return cmdDoctor();
   if (cmd === "check") return cmdCheck(positional.slice(1), flags);
+
+  if (cmd === "storage-audit") {
+    const file = positional[1];
+    if (!file) {
+      console.error("Usage: domclamp storage-audit <snapshot.json> [--allow-origin <o>] [--sarif storage.sarif] [--json]");
+      return 2;
+    }
+    const snap = JSON.parse(readFileSync(resolve(cwd, file), "utf8")) as BrowserStorageSnapshot;
+    const allowedBeaconOrigins =
+      typeof flags["allow-origin"] === "string"
+        ? flags["allow-origin"].split(",").map((s) => s.trim()).filter(Boolean)
+        : [];
+    const report = auditBrowserStoragePolicy(snap, { allowedBeaconOrigins });
+    if (typeof flags.sarif === "string") {
+      const sarifOut = resolve(cwd, flags.sarif);
+      mkdirSync(dirname(sarifOut), { recursive: true });
+      writeFileSync(sarifOut, JSON.stringify(buildBrowserStorageSarif(report, file, VERSION), null, 2) + "\n", "utf8");
+      console.log(`Wrote SARIF 2.1.0 report to ${flags.sarif}`);
+    }
+    if (flags.json === true) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(`DomClamp Storage & Cookie Audit: ${report.passed ? "PASSED" : "BLOCKED"} (${report.blockCount} blocks)`);
+      for (const f of report.findings) {
+        console.log(`  [${f.severity.toUpperCase()}] ${f.code} (${f.target}): ${f.reason}`);
+      }
+    }
+    return report.passed ? 0 : 2;
+  }
 
   if (cmd === "webmcp-audit") {
     const file = positional[1];

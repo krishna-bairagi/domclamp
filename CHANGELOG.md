@@ -2,6 +2,12 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [1.3.0] — 2026-12-28
+
+### Deterministic Browser Storage, Cookie-Flag & Beacon-Exfil Auditor
+- **Storage & Cookie Auditor (`storage-audit.ts`):** Added `auditBrowserStoragePolicy()` + `buildBrowserStorageSarif()` + `domclamp storage-audit <snapshot.json> --sarif <out>` catching raw secrets/JWTs in `localStorage`/`sessionStorage`, non-`HttpOnly` or insecure `SameSite=None` auth cookies, and cross-origin `sendBeacon` secret exfiltration at 100% recall / 0% FPR.
+- **Tests:** Added `tests/e2e/v130_storage_audit.test.ts` (`59/59` tests passing).
+
 ## [1.2.0] — 2026-12-28
 
 ### Red-Team Hardening of WebMCP Proxy & PR Summary Formatter (Claude Opus Audit — P0-DC1..DC3, P1-DC4..DC5)
