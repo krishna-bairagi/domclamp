@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import {
   auditHtmlDocument,
   auditWebMcpDeclarations,
+  buildQuintetOtlpTraceBundle,
   buildSarifReport,
   DOMCLAMP_SCENARIOS,
   generateEd25519KeyPair,
@@ -313,6 +314,27 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       }
       return report.valid ? 0 : 1;
     }
+    if (sub === "export-otlp") {
+      const bundleFile = positional[2];
+      const pinsFile = typeof flags.pins === "string" ? flags.pins : undefined;
+      if (!bundleFile || !pinsFile || !existsSync(resolve(cwd, bundleFile)) || !existsSync(resolve(cwd, pinsFile))) {
+        console.error("Usage: domclamp quintet export-otlp <bundle.json> --pins <pins.json> [--out quintet-otlp.json]");
+        return 2;
+      }
+      const bundle = JSON.parse(readFileSync(resolve(cwd, bundleFile), "utf8")) as QuintetProofBundle;
+      const pins = JSON.parse(readFileSync(resolve(cwd, pinsFile), "utf8")) as QuintetVerifyPins;
+      const report = await verifyQuintetProofBundle(bundle, pins);
+      const otlp = await buildQuintetOtlpTraceBundle(bundle, report);
+      const json = JSON.stringify(otlp, null, 2) + "\n";
+      if (typeof flags.out === "string") {
+        mkdirSync(dirname(resolve(cwd, flags.out)), { recursive: true });
+        writeFileSync(resolve(cwd, flags.out), json, "utf8");
+        console.log(`Wrote 5-Plane Quintet W3C OTLP trace (${otlp.resourceSpans[0]?.scopeSpans[0]?.spans.length ?? 0} spans) to ${flags.out}`);
+      } else {
+        console.log(json);
+      }
+      return report.valid ? 0 : 1;
+    }
     if (sub === "demo") {
       const demoDir = mkdtempSync(join(tmpdir(), "domclamp-quintet-"));
       const prevHome = process.env.DOMCLAMP_HOME;
@@ -395,7 +417,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
         rmSync(demoDir, { recursive: true, force: true });
       }
     }
-    console.error("Usage: domclamp quintet (verify <bundle.json> --pins <pins.json> | demo)");
+    console.error("Usage: domclamp quintet (verify <bundle.json> --pins <pins.json> | export-otlp <bundle.json> --pins <pins.json> [--out file.json] | demo)");
     return 2;
   }
 
