@@ -1,23 +1,33 @@
 # DomClamp — Deterministic Browser-Agent DOM Witness, TOCTOU Airlock & Hidden-AXTree Firewall
 
 [![CI](https://github.com/krishna-bairagi/domclamp/actions/workflows/ci.yml/badge.svg)](https://github.com/krishna-bairagi/domclamp/actions/workflows/ci.yml)
+[![Release & SLSA](https://github.com/krishna-bairagi/domclamp/actions/workflows/release.yml/badge.svg)](https://github.com/krishna-bairagi/domclamp/actions/workflows/release.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-emerald.svg)](LICENSE)
 
 > **Let your AI agent drive a real browser. Never let a 44px async layout shift, transparent `z-index:9999` clickjack overlay, or `1.02:1`-contrast hidden DOM prompt injection hijack the click.**
 
-**Live Zero-Mock Browser Playground (`v0.5.0` — Live DOM Witness + 5-Plane Quintet Ed25519 Proof Studio):**
+**Live Zero-Mock Browser Playground (`v0.6.0` — Live DOM Witness + 5-Plane Quintet Ed25519 Proof Studio):**
 [https://domclamp-playground-krishna-bairagis-projects-3d510404.vercel.app](https://domclamp-playground-krishna-bairagis-projects-3d510404.vercel.app)
 
-### 3-Second SHA-256 Verified Install (`v0.5.0`)
+### 3-Second SHA-256 Verified Install (`v0.6.0`)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/krishna-bairagi/domclamp/main/install.sh | sh
 domclamp demo
 ```
 
+### New in `v0.6.0`: W3C WebMCP Shadow-Form & Tool-Contract Airlock
+
+Deterministically audits browser-exposed WebMCP declarative `<form toolname>` and imperative `navigator.modelContext` registrations (`auditWebMcpDeclarations`) — blocking hidden forms, cross-origin form actions, unconfirmed destructive tools, prompt-injection/stealth Unicode descriptions, and duplicate toolname shadowing at 0% FPR.
+
+```bash
+domclamp webmcp-audit page-tools.json --json
+```
+
+
 ---
 
-## Completing the 5-Layer Autonomous Agent Safety Quintet (`v0.5.0`)
+## Completing the 5-Layer Autonomous Agent Safety Quintet (`v0.6.0`)
 
 | Layer | Flagship | Live Browser Playground | Exact Non-Overlapping Responsibility |
 | :--- | :--- | :--- | :--- |
