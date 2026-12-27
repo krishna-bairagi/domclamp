@@ -491,13 +491,13 @@ export async function buildQuintetOtlpTraceBundle(
         resource: {
           attributes: [
             { key: "service.name", value: { stringValue: opts.serviceName ?? "autonomous-agent-safety-quintet" } },
-            { key: "service.version", value: { stringValue: "0.8.0" } },
+            { key: "service.version", value: { stringValue: "1.0.0" } },
             { key: "quintet.session_id", value: { stringValue: sessionKey } },
           ],
         },
         scopeSpans: [
           {
-            scope: { name: "@domclamp/core.quintet", version: "0.8.0" },
+            scope: { name: "@domclamp/core.quintet", version: "1.0.0" },
             spans,
           },
         ],

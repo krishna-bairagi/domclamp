@@ -31,7 +31,8 @@ import {
   SqliteWitnessStore,
 } from "@domclamp/daemon";
 
-const BOOLEAN_FLAGS = new Set(["json", "strict", "help"]);
+const VERSION = "1.0.0";
+const BOOLEAN_FLAGS = new Set(["json", "strict", "help", "version"]);
 
 function parseBool(v: string): boolean | string {
   if (v === "true" || v === "1") return true;
@@ -77,7 +78,7 @@ function parseArgs(argv: string[]): { positional: string[]; flags: Record<string
 }
 
 function printHelp(): void {
-  console.log(`DomClamp v0.2.0 — Deterministic Browser-Agent DOM Witness, TOCTOU Airlock & Hidden-AXTree Firewall
+  console.log(`DomClamp v${VERSION} — Deterministic Browser-Agent DOM Witness, TOCTOU Airlock & Hidden-AXTree Firewall
 
 Usage:
   domclamp demo                                Run split-screen Browser-Agent TOCTOU & Hidden-DOM Demo (<1s)
@@ -85,10 +86,18 @@ Usage:
   domclamp status [--json]                     Show seals, allowed/denied/opaque verdict counts & receipts
   domclamp check <page.html...> [--sarif <f>] [--strict]
                                                Audit HTML/DOM files for hidden-channel injections & unsafe iframes
+  domclamp webmcp-audit <tools.json> [--allow-origin <o>] [--sarif <f>] [--json]
+                                               Audit W3C WebMCP declarative/imperative tool contracts
   domclamp replay [--min-iou <n>] [--max-displacement <px>] [--extra-keyword <kw>] [--json]
                                                Replay historical SQLite UI Action Receipts against stricter policy
+  domclamp quintet bundle --domclamp <f> [--shroudkey <f>] [--alibilock <f>] [--rowlatch <f>] [--idemseal <f>]
+                                               Assemble & verify a 5-Plane Quintet proof bundle (+ pins + OTLP)
   domclamp quintet verify <bundle.json> --pins <pins.json>
                                                Offline verify a 5-Plane Autonomous Agent Safety Quintet Ed25519 bundle
+  domclamp quintet compliance <bundle.json> --pins <pins.json> [--out pack.json] [--md pack.md]
+                                               Compile EU AI Act Art. 12/14/15 + EU CRA + SOC 2 Compliance Evidence Pack
+  domclamp quintet export-otlp <bundle.json> --pins <pins.json> [--out otlp.json]
+                                               Export W3C trace-correlated 5-Plane Quintet OTLP/HTTP JSON spans
   domclamp quintet demo [--json]               Mint & verify a 5-Plane Quintet proof bundle (ShroudKey..DomClamp)
   domclamp mcp                                 Start JSON-RPC 2.0 Playwright-MCP Airlock server (stdio)
   domclamp receipt export [<id>] [--out <f>]   Export signed Ed25519 UI Action Receipt
@@ -97,6 +106,7 @@ Usage:
   domclamp receipt verify-chain                Verify the full SQLite hash-chained Action Receipt ledger
   domclamp studio [--port 7671]                Launch authenticated Local Live Web Studio + SSE
   domclamp doctor                              Run 6-point environment & key-isolation diagnostics
+  domclamp --version                           Print DomClamp version (${VERSION})
 `);
 }
 
@@ -107,7 +117,7 @@ async function cmdDemo(): Promise<number> {
   const store = await SqliteWitnessStore.open(demoDir);
 
   try {
-    console.log("\n=== DomClamp v0.1.0 — Split-Screen Browser-Agent TOCTOU & X-Ray Demo ===\n");
+    console.log(`\n=== DomClamp v${VERSION} — Split-Screen Browser-Agent TOCTOU & X-Ray Demo ===\n`);
 
     const r1 = await runDomClampScenario("toast-layout-shift");
     console.log("[1] 44px Async Toast Shift ('Save Draft' -> 'Delete Production')");
@@ -240,6 +250,10 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   const cmd = positional[0];
   const cwd = process.cwd();
 
+  if (flags.version === true || cmd === "-v" || cmd === "--version") {
+    console.log(VERSION);
+    return 0;
+  }
   if (!cmd || cmd === "help" || flags.help === true) {
     printHelp();
     return 0;
@@ -261,7 +275,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     if (typeof flags.sarif === "string") {
       const sarifOut = resolve(cwd, flags.sarif);
       mkdirSync(dirname(sarifOut), { recursive: true });
-      writeFileSync(sarifOut, JSON.stringify(buildWebMcpSarif(report, file, "0.9.0"), null, 2) + "\n", "utf8");
+      writeFileSync(sarifOut, JSON.stringify(buildWebMcpSarif(report, file, VERSION), null, 2) + "\n", "utf8");
       console.log(`Wrote SARIF 2.1.0 report to ${flags.sarif}`);
     }
     if (flags.json === true) {

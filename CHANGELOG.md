@@ -2,6 +2,12 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [1.0.0] — 2026-12-28
+
+### General Availability (`v1.0.0` GA — 5-Plane Autonomous Agent Safety Quintet)
+- **Stable SemVer v1.0.0 Public API & Full 5-Plane GA E2E:** Locked `@domclamp/core` public API contract and native 5-plane end-to-end CLI pipeline (`tests/e2e/v100_quintet_ga_pipeline.test.ts`, `54/54` tests passing — bundle -> verify -> 7/7 compliance pack -> 6-span W3C OTLP) and added `domclamp --version` (`1.0.0`).
+- **Complete Feature Set:** Two-phase T0/T1 DOM Witness & 5-point compositor hit-test TOCTOU airlock, real Chromium `ClampedPlaywrightPage` adapter, Porter-Duff RGBA & WCAG 2.x hidden-DOM firewall, Navigation SSRF/Download/Upload & Multi-Tab airlocks, hardened W3C WebMCP auditor with OASIS SARIF 2.1.0, native SPKI-PEM 5-Plane Quintet verifier + EU AI Act/CRA/SOC 2 Compliance Evidence Pack, SLSA Build Provenance releases, and live Vercel playground.
+
 ## [0.9.0] — 2026-12-28
 
 ### Unified OASIS SARIF 2.1.0 & GitHub PR Code Scanning
