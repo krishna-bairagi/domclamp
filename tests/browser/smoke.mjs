@@ -82,8 +82,10 @@ try {
   await see("WEBMCP_ALLOWED");
   await tab("Quintet Proof (v0.5)");
   await see("5/5 PLANES VERIFIED");
+  await see("COMPLIANCE_PACK_EVIDENCED");
   await click("Tamper Plane 3 · RowLatch");
   await see("QUINTET TAMPER DETECTED · INVALID");
+  await see("COMPLIANCE_PACK_DEGRADED");
   await click("Reset All 5 Clean");
   await see("5/5 PLANES VERIFIED");
   await page.setViewportSize({ width: 390, height: 844 });

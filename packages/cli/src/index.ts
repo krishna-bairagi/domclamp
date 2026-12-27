@@ -5,9 +5,11 @@ import { dirname, join, resolve } from "node:path";
 import {
   auditHtmlDocument,
   auditWebMcpDeclarations,
+  buildQuintetCompliancePack,
   buildQuintetOtlpTraceBundle,
   buildSarifReport,
   DOMCLAMP_SCENARIOS,
+  formatQuintetComplianceMarkdown,
   generateEd25519KeyPair,
   replayUiReceiptPolicy,
   runDomClampScenario,
@@ -379,6 +381,34 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
         );
       }
       return report.valid ? 0 : 1;
+    }
+    if (sub === "compliance") {
+      const bundleFile = positional[2];
+      const pinsFile = typeof flags.pins === "string" ? flags.pins : undefined;
+      if (!bundleFile || !pinsFile || !existsSync(resolve(cwd, bundleFile)) || !existsSync(resolve(cwd, pinsFile))) {
+        console.error(
+          "Usage: domclamp quintet compliance <bundle.json> --pins <pins.json> [--out compliance.json] [--md compliance.md]"
+        );
+        return 2;
+      }
+      const bundle = JSON.parse(readFileSync(resolve(cwd, bundleFile), "utf8")) as QuintetProofBundle;
+      const pins = JSON.parse(readFileSync(resolve(cwd, pinsFile), "utf8")) as QuintetVerifyPins;
+      const report = await verifyQuintetProofBundle(bundle, pins);
+      const pack = await buildQuintetCompliancePack(bundle, report);
+      if (typeof flags.out === "string") {
+        mkdirSync(dirname(resolve(cwd, flags.out)), { recursive: true });
+        writeFileSync(resolve(cwd, flags.out), JSON.stringify(pack, null, 2) + "\n", "utf8");
+      }
+      if (typeof flags.md === "string") {
+        mkdirSync(dirname(resolve(cwd, flags.md)), { recursive: true });
+        writeFileSync(resolve(cwd, flags.md), formatQuintetComplianceMarkdown(pack), "utf8");
+      }
+      if (flags.json === true) {
+        console.log(JSON.stringify(pack, null, 2));
+      } else {
+        console.log(formatQuintetComplianceMarkdown(pack));
+      }
+      return pack.bundleValid && pack.evidencedControlsCount === pack.totalControlsCount ? 0 : 1;
     }
     if (sub === "export-otlp") {
       const bundleFile = positional[2];

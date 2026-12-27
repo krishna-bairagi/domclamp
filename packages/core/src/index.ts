@@ -10,6 +10,7 @@ export * from "./sarif.ts";
 export * from "./browser-runtime.ts";
 export * from "./scenarios.ts";
 export * from "./quintet.ts";
+export * from "./quintet-compliance.ts";
 export * from "./replay.ts";
 export * from "./navigation-guard.ts";
 export * from "./otlp-multitab.ts";

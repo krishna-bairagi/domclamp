@@ -1,5 +1,7 @@
 import {
+  buildQuintetCompliancePack,
   buildQuintetOtlpTraceBundle,
+  formatQuintetComplianceMarkdown,
   generateEd25519KeyPair,
   signExternalPlaneArtifact,
   signUiActionReceipt,
@@ -28,6 +30,7 @@ const PLANES: PlaneMeta[] = [
 export function quintetTab(): HTMLElement {
   const statusBox = el("div", "stack");
   const planeList = el("div", "stack");
+  const complianceBox = el("div", "stack");
   const otlpPre = el("pre", "mono");
   const actionsRow = el("div", "row");
 
@@ -135,6 +138,7 @@ export function quintetTab(): HTMLElement {
 
     const report = await verifyQuintetProofBundle(working, pins);
     const otlp = await buildQuintetOtlpTraceBundle(working, report, { sessionId: "quintet-live-demo" });
+    const compliance = await buildQuintetCompliancePack(working, report);
 
     statusBox.replaceChildren(
       el(
@@ -175,6 +179,22 @@ export function quintetTab(): HTMLElement {
       })
     );
 
+    complianceBox.replaceChildren(
+      el(
+        "div",
+        "row",
+        el(
+          "span",
+          "pill " + (compliance.evidencedControlsCount === compliance.totalControlsCount ? "good" : "bad"),
+          compliance.evidencedControlsCount === compliance.totalControlsCount
+            ? `COMPLIANCE_PACK_EVIDENCED · ${compliance.evidencedControlsCount}/${compliance.totalControlsCount} CONTROLS`
+            : `COMPLIANCE_PACK_DEGRADED · ${compliance.evidencedControlsCount}/${compliance.totalControlsCount} CONTROLS`
+        ),
+        el("span", "mono", "packSha256=" + compliance.packSha256.slice(0, 16) + "…")
+      ),
+      el("pre", "mono", formatQuintetComplianceMarkdown(compliance))
+    );
+
     otlpPre.textContent = JSON.stringify(otlp, null, 2);
   }
 
@@ -205,6 +225,12 @@ export function quintetTab(): HTMLElement {
       el("div", "stack", actionsRow, statusBox)
     ),
     planeList,
+    el(
+      "section",
+      "card",
+      heading("EU AI Act / EU CRA / SOC 2 Compliance Evidence Pack (v0.7.0)", "shield", el("span", "pill", "Art. 12/14/15 + SOC 2")),
+      complianceBox
+    ),
     el(
       "section",
       "card",
