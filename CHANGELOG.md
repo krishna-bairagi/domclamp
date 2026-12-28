@@ -2,6 +2,11 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [1.9.0] - 2026-12-28
+
+### Security Hardening (4th Independent Red-Team Audit — 4/4 P0s + P1 Closed)
+- **CSP3 & Iframe-Sandbox Hardening (`csp-audit.ts`, `P0-DC-1..4`, `P1-DC-1`):** Added CSP3 `script-src-elem`/`script-src-attr`/`worker-src`/`object-src` hierarchy checks, full wildcard-scheme (`https:`, `blob:`, `data:`, `http://`) source classifier, multi-value `string[]` + comma-separated multi-policy CSP3 §3.1 intersection & `<meta>` parsing, linear quote-aware HTML5 tokenizer (defeating decoy attributes, `>` inside quotes, >2048B padding, and HTML entity encoding `&#97;`), plus 0% FPR on strong `'nonce-...'` + `'strict-dynamic'`, empty `frame-ancestors;`, and HTML comments/`<code>`.
+
 ## [1.8.0] - 2026-12-28
 
 ### Added
