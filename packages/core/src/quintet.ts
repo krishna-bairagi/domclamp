@@ -57,6 +57,7 @@ export interface QuintetProofBundle {
   regskew?: ExternalPlaneArtifact;
   ignoredrift?: ExternalPlaneArtifact;
   envclash?: ExternalPlaneArtifact;
+  natleak?: ExternalPlaneArtifact;
   domclamp: SignedUiActionReceipt;
 }
 
@@ -74,6 +75,7 @@ export interface QuintetVerifyPins {
   regskewFingerprint?: string;
   ignoredriftFingerprint?: string;
   envclashFingerprint?: string;
+  natleakFingerprint?: string;
   domclampFingerprint: string;
 }
 
@@ -91,7 +93,8 @@ export type QuintetPlaneName =
   | "cageproof"
   | "regskew"
   | "ignoredrift"
-  | "envclash";
+  | "envclash"
+  | "natleak";
 
 export interface QuintetPlaneResult {
   plane: QuintetPlaneName;
@@ -329,7 +332,10 @@ async function verifyExternalPlaneArtifact(
                         : plane === "envclash" &&
                             (ext.payload.schemaVersion === "envclash.receipt.v1" || ext.payload.schema === "envclash.receipt.v1")
                           ? new TextEncoder().encode(`envclash.receipt.v1:${computedSha}`)
-                          : effectiveDomain
+                          : plane === "natleak" &&
+                              (ext.payload.schemaVersion === "natleak.receipt.v1" || ext.payload.schema === "natleak.receipt.v1")
+                            ? new TextEncoder().encode(`natleak.receipt.v1\n${canonical}`)
+                            : effectiveDomain
                     ? new TextEncoder().encode(effectiveDomain + canonical)
                     : payloadBytes;
       const dataCopy = new Uint8Array(sigInput.byteLength);
@@ -472,6 +478,10 @@ export async function verifyQuintetProofBundle(
   // Plane 14 (EnvClash 7-Dialect .env Differential & CD Preflight Analyzer): included when present or linked, preserving 5..13-plane compatibility!
   if (bundle.envclash !== undefined || links.envclashReceiptHash !== undefined) {
     await checkLinkedPlane("envclash", bundle.envclash, pins.envclashFingerprint, links.envclashReceiptHash);
+  }
+  // Plane 15 (NatLeak Linux Kernel Netfilter Hook-DAG VM & Docker/UFW Bypass Verifier): included when present or linked, preserving 5..14-plane compatibility!
+  if (bundle.natleak !== undefined || links.natleakReceiptHash !== undefined) {
+    await checkLinkedPlane("natleak", bundle.natleak, pins.natleakFingerprint, links.natleakReceiptHash);
   }
 
   const rootInput = canonicalJson(
