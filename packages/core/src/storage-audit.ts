@@ -238,7 +238,7 @@ export function auditBrowserStoragePolicy(
 export function buildBrowserStorageSarif(
   report: BrowserStorageAuditReport,
   artifactUri = "storage-snapshot.json",
-  version = "1.9.0"
+  version = "2.0.0"
 ): Record<string, unknown> {
   const ruleMap = new Map<string, Record<string, unknown>>();
   for (const f of report.findings) {

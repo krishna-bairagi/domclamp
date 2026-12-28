@@ -1,10 +1,12 @@
 import {
   auditBrowserStoragePolicy,
+  auditCspAndFramePolicy,
   auditWebMcpDeclarations,
   evaluateDownloadArtifact,
   evaluateFileUploadPaths,
   evaluateNavigationTarget,
   type BrowserStorageSnapshot,
+  type CspAndFrameAuditInput,
   type WebMcpToolDeclaration,
 } from "@domclamp/core";
 import { button, el, heading } from "../../shared/ui";
@@ -284,5 +286,52 @@ export function navGuardTab(): HTMLElement {
     heading("Browser Storage, Cookie-Flag & Beacon Exfil Auditor (v1.4.0)", "lock", el("span", "pill", "auditBrowserStoragePolicy()")),
     el("div", "stack", storageBtns, storageOut));
 
-  return el("div", "stack", navCard, dlCard, upCard, webMcpCard, storageCard);
+  // 6. CSP3 & Iframe-Sandbox Hardening Auditor (v2.0.0)
+  const CSP_PRESETS: Array<[string, CspAndFrameAuditInput]> = [
+    [
+      "Unsafe CSP3 + Entity-Encoded Sandbox Escape",
+      {
+        url: "https://app.acme.com/billing",
+        headers: {
+          "Content-Security-Policy": "default-src 'none'; script-src 'self'; script-src-elem 'unsafe-inline' https:; base-uri https:",
+        },
+        html: '<iframe title="a > b sandbox=none" sandbox="&#97;llow-scripts allow-same-origin"></iframe>',
+      },
+    ],
+    [
+      "Strict CSP3 Nonce + strict-dynamic (0% FPR)",
+      {
+        url: "https://app.acme.com/billing",
+        headers: {
+          "Content-Security-Policy":
+            "default-src 'none'; script-src 'nonce-AbCdEf1234567890GhIj' 'unsafe-inline' 'strict-dynamic' https:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+        },
+        html: '<iframe src="https://sandbox.acme-cdn.net/embed" sandbox="allow-scripts"></iframe>',
+      },
+    ],
+  ];
+  let currentCsp = CSP_PRESETS[0]![1];
+  const cspOut = el("div", "stack");
+  function evalCsp() {
+    const rep = auditCspAndFramePolicy(currentCsp);
+    cspOut.replaceChildren(
+      el("div", "row",
+        el("span", "pill " + (rep.passed ? "good" : "bad"), rep.passed ? "CSP3_HARDENING_PASSED" : `CSP3_BLOCKED (${rep.blockCount} blocks)`)),
+      ...(rep.findings.length
+        ? rep.findings.map((f) => el("code", "mono", `${f.code} [${f.target}]: ${f.reason}`))
+        : [el("p", "", "Strict CSP3 nonce + strict-dynamic, frame-ancestors clickjacking lock, base-uri/form-action pins, and safe iframe sandbox verified.")]),
+    );
+  }
+  const cspBtns = el("div", "row", ...CSP_PRESETS.map(([label, snap]) => {
+    const b = button(label, "ghost");
+    b.addEventListener("click", () => { currentCsp = snap; evalCsp(); });
+    return b;
+  }));
+  evalCsp();
+
+  const cspCard = el("section", "card",
+    heading("CSP3 & Iframe-Sandbox Hardening Auditor (v2.0.0)", "shield", el("span", "pill", "auditCspAndFramePolicy()")),
+    el("div", "stack", cspBtns, cspOut));
+
+  return el("div", "stack", navCard, dlCard, upCard, webMcpCard, storageCard, cspCard);
 }

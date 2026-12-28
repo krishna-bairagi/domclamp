@@ -37,7 +37,7 @@ import {
   SqliteWitnessStore,
 } from "@domclamp/daemon";
 
-const VERSION = "1.9.0";
+const VERSION = "2.0.0";
 const BOOLEAN_FLAGS = new Set(["json", "strict", "help", "version"]);
 
 function parseBool(v: string): boolean | string {

@@ -49,7 +49,7 @@ describe("DomClamp v1.0.0 GA — Full 5-Plane Quintet End-to-End CLI Pipeline & 
     } finally {
       console.log = origLog;
     }
-    expect(vLogs.join("\n").trim()).toMatch(/^1\.\d+\.\d+$/);
+    expect(vLogs.join("\n").trim()).toMatch(/^[1-9]\d*\.\d+\.\d+$/);
 
     const dir = mkdtempSync(join(tmpdir(), "domclamp-v100-ga-"));
     try {

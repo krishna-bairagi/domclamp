@@ -2,6 +2,12 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [2.0.0] - 2026-12-28
+
+### Added — Enterprise Agent-Safety Platform Milestone
+- **GitHub Action CSP3 & Iframe-Sandbox Gate (`action.yml`) + Unified `@v2.0.0` 5-Plane Workflow (`examples/quintet-security-gate.yml`):** Added `csp-snapshot` and `csp-sarif` inputs wiring `domclamp csp-audit --sarif` and upgraded the copy-pasteable 5-Plane GitHub Actions workflow to cover all 10 hardened SARIF 2.1.0 auditors across all 5 planes.
+- **Interactive CSP3 & Iframe-Sandbox Hardening Auditor in Live Playground:** Runs real red-team-hardened `auditCspAndFramePolicy()` directly in the browser comparing `script-src-elem 'unsafe-inline'` + `https:` wildcards + entity-encoded `<iframe sandbox="&#97;llow-scripts allow-same-origin">` against strict CSP3 nonce + `'strict-dynamic'` policies.
+
 ## [1.9.0] - 2026-12-28
 
 ### Security Hardening (4th Independent Red-Team Audit — 4/4 P0s + P1 Closed)

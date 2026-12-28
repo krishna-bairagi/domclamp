@@ -359,7 +359,7 @@ export function auditCspAndFramePolicy(input: CspAndFrameAuditInput): CspAuditRe
   };
 }
 
-export function buildCspAuditSarif(report: CspAuditReport, artifactUri = "csp-snapshot.json", version = "1.9.0"): Record<string, unknown> {
+export function buildCspAuditSarif(report: CspAuditReport, artifactUri = "csp-snapshot.json", version = "2.0.0"): Record<string, unknown> {
   const ruleMap = new Map<string, Record<string, unknown>>();
   for (const f of report.findings) {
     const id = `DOMCLAMP.${f.code}`;
