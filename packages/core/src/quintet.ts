@@ -50,6 +50,7 @@ export interface QuintetProofBundle {
   idemseal?: ExternalPlaneArtifact;
   planlatch?: ExternalPlaneArtifact;
   reflatch?: ExternalPlaneArtifact;
+  weightglass?: ExternalPlaneArtifact;
   domclamp: SignedUiActionReceipt;
 }
 
@@ -60,10 +61,19 @@ export interface QuintetVerifyPins {
   idemsealFingerprint?: string;
   planlatchFingerprint?: string;
   reflatchFingerprint?: string;
+  weightglassFingerprint?: string;
   domclampFingerprint: string;
 }
 
-export type QuintetPlaneName = "shroudkey" | "alibilock" | "rowlatch" | "idemseal" | "domclamp" | "planlatch" | "reflatch";
+export type QuintetPlaneName =
+  | "shroudkey"
+  | "alibilock"
+  | "rowlatch"
+  | "idemseal"
+  | "domclamp"
+  | "planlatch"
+  | "reflatch"
+  | "weightglass";
 
 export interface QuintetPlaneResult {
   plane: QuintetPlaneName;
@@ -283,9 +293,11 @@ async function verifyExternalPlaneArtifact(
           ? new TextEncoder().encode(`planlatch.receipt.v1:${computedSha}`)
           : plane === "reflatch" && ext.payload.schemaVersion === "reflatch.receipt.v1"
             ? new TextEncoder().encode(`reflatch.receipt.v1:${computedSha}`)
-            : effectiveDomain
-              ? new TextEncoder().encode(effectiveDomain + canonical)
-              : payloadBytes;
+            : plane === "weightglass" && ext.payload.schemaVersion === "weightglass.receipt.v1"
+              ? new TextEncoder().encode(`weightglass.receipt.v1:${computedSha}`)
+              : effectiveDomain
+                ? new TextEncoder().encode(effectiveDomain + canonical)
+                : payloadBytes;
       const dataCopy = new Uint8Array(sigInput.byteLength);
       dataCopy.set(sigInput);
       const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, sigCopy, dataCopy);
@@ -398,6 +410,10 @@ export async function verifyQuintetProofBundle(
   // Plane 7 (RefLatch Release Airlock): included when present or linked, preserving 100% bit-exact 5-plane & 6-plane compatibility!
   if (bundle.reflatch !== undefined || links.reflatchReceiptHash !== undefined) {
     await checkLinkedPlane("reflatch", bundle.reflatch, pins.reflatchFingerprint, links.reflatchReceiptHash);
+  }
+  // Plane 8 (WeightGlass Model Artifact Airlock): included when present or linked, preserving 100% bit-exact 5/6/7-plane compatibility!
+  if (bundle.weightglass !== undefined || links.weightglassReceiptHash !== undefined) {
+    await checkLinkedPlane("weightglass", bundle.weightglass, pins.weightglassFingerprint, links.weightglassReceiptHash);
   }
 
   const rootInput = canonicalJson(
