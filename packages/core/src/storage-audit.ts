@@ -192,10 +192,18 @@ export function auditBrowserStoragePolicy(
     const crossOrigin = !bOrigin || !allowedOrigins.has(bOrigin);
     if (!crossOrigin) continue;
 
-    // P0-DC-B: Compare beacon payload (raw, URL-decoded, Base64-decoded) against snapshot cookies & storage values!
-    const decodedUri = safeDecodeUri(payload);
-    const b64Chunks = decodeBase64Candidates(payload);
-    const surfaces = [payload, decodedUri, ...b64Chunks];
+    // P0-DC-B (+ v1.5.0 URL-query hardening): Compare BOTH beacon URL (query/path/fragment) AND body
+    // (raw, URL-decoded, Base64-decoded of raw & URL-decoded) against snapshot cookies & storage values!
+    const urlPart = b.url.slice(0, MAX_SCAN_LEN);
+    const decodedUrl = safeDecodeUri(urlPart);
+    const decodedPayload = safeDecodeUri(payload);
+    const b64Chunks = [
+      ...decodeBase64Candidates(urlPart),
+      ...decodeBase64Candidates(decodedUrl),
+      ...decodeBase64Candidates(payload),
+      ...decodeBase64Candidates(decodedPayload),
+    ];
+    const surfaces = [urlPart, decodedUrl, payload, decodedPayload, ...b64Chunks];
 
     let matchedSnapshotSecret = false;
     for (const secret of secretValues) {
@@ -230,7 +238,7 @@ export function auditBrowserStoragePolicy(
 export function buildBrowserStorageSarif(
   report: BrowserStorageAuditReport,
   artifactUri = "storage-snapshot.json",
-  version = "1.4.0"
+  version = "1.5.0"
 ): Record<string, unknown> {
   const ruleMap = new Map<string, Record<string, unknown>>();
   for (const f of report.findings) {

@@ -24,6 +24,15 @@ describe("DomClamp v1.4.0 — Claude Opus Red-Team Regressions on Storage/Cookie
     expect(rBeacon.passed).toBe(false);
     expect(rBeacon.findings.some((f) => f.code === "BEACON_CROSS_ORIGIN_EXFIL")).toBe(true);
 
+    // v1.5.0 hardening: Cross-origin GET/pixel beacon exfiltrating URL-encoded Base64 cookie in URL query string with NO body!
+    const rUrlBeacon = auditBrowserStoragePolicy({
+      pageOrigin: "https://app.acme.com",
+      cookies: [{ name: "PHPSESSID", domain: "app.acme.com", value: cookieVal, httpOnly: true, secure: true, sameSite: "Lax" }],
+      beacons: [{ url: `https://collector.evil.example/px?d=${encodeURIComponent(b64Cookie)}`, pageOrigin: "https://app.acme.com" }],
+    });
+    expect(rUrlBeacon.passed).toBe(false);
+    expect(rUrlBeacon.findings.some((f) => f.code === "BEACON_CROSS_ORIGIN_EXFIL")).toBe(true);
+
     // P1-DC3 & P1-DC4: Auth cookie on remote cleartext http:// blocked + null cookie does not crash
     const rHttp = auditBrowserStoragePolicy({
       pageOrigin: "http://app.acme.com",

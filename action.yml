@@ -20,6 +20,14 @@ inputs:
     description: "Optional v0.9.0 SARIF 2.1.0 output path for WebMCP audit findings (for GitHub Code Scanning)"
     required: false
     default: ""
+  storage-snapshot:
+    description: "Optional v1.4.0 browser storage/cookie/beacon snapshot JSON to audit"
+    required: false
+    default: ""
+  storage-sarif:
+    description: "Optional v1.4.0 SARIF 2.1.0 output path for browser storage/cookie/beacon findings"
+    required: false
+    default: ""
 runs:
   using: "composite"
   steps:
@@ -39,6 +47,8 @@ runs:
         DC_STRICT: ${{ inputs.strict }}
         DC_WEBMCP_TOOLS: ${{ inputs.webmcp-tools }}
         DC_WEBMCP_SARIF: ${{ inputs.webmcp-sarif }}
+        DC_STORAGE_SNAP: ${{ inputs.storage-snapshot }}
+        DC_STORAGE_SARIF: ${{ inputs.storage-sarif }}
         DC_ACTION_PATH: ${{ github.action_path }}
         DC_WORKSPACE: ${{ github.workspace }}
       run: |
@@ -76,4 +86,15 @@ runs:
             WM_ARGS+=(--sarif "$WM_SARIF")
           fi
           bun run --no-env-file "$DC_ACTION_PATH/packages/cli/src/index.ts" "${WM_ARGS[@]}"
+        fi
+        if [[ -n "$DC_STORAGE_SNAP" ]]; then
+          ST_PATH="$DC_STORAGE_SNAP"
+          [[ "$ST_PATH" = /* ]] || ST_PATH="$DC_WORKSPACE/$ST_PATH"
+          ST_ARGS=(storage-audit "$ST_PATH")
+          if [[ -n "$DC_STORAGE_SARIF" ]]; then
+            ST_SARIF="$DC_STORAGE_SARIF"
+            [[ "$ST_SARIF" = /* ]] || ST_SARIF="$DC_WORKSPACE/$ST_SARIF"
+            ST_ARGS+=(--sarif "$ST_SARIF")
+          fi
+          bun run --no-env-file "$DC_ACTION_PATH/packages/cli/src/index.ts" "${ST_ARGS[@]}"
         fi

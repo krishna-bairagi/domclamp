@@ -1,8 +1,10 @@
 import {
+  auditBrowserStoragePolicy,
   auditWebMcpDeclarations,
   evaluateDownloadArtifact,
   evaluateFileUploadPaths,
   evaluateNavigationTarget,
+  type BrowserStorageSnapshot,
   type WebMcpToolDeclaration,
 } from "@domclamp/core";
 import { button, el, heading } from "../../shared/ui";
@@ -229,5 +231,58 @@ export function navGuardTab(): HTMLElement {
     heading("W3C WebMCP Shadow-Form & Tool-Contract Airlock (v0.6.0)", "shield", el("span", "pill", "auditWebMcpDeclarations()")),
     el("div", "stack", webMcpBtns, webMcpOut));
 
-  return el("div", "stack", navCard, dlCard, upCard, webMcpCard);
+  // 5. Browser Storage, Cookie-Flag & Beacon-Exfil Auditor (v1.4.0)
+  const STORAGE_PRESETS: Array<[string, BrowserStorageSnapshot]> = [
+    [
+      "Unsafe PHPSESSID + Base64 Beacon Exfil",
+      {
+        pageOrigin: "https://app.acme.com",
+        localStorage: { authToken: "eyJhbGciOiJub25lIn0.eyJzdWIiOiJhZG1pbiJ9." },
+        cookies: [
+          { name: "PHPSESSID", domain: "app.acme.com", value: "sess_9f8e7d6c5b4a", httpOnly: false, secure: true, sameSite: "Lax" },
+          { name: "track_id", domain: "app.acme.com", value: "t1", httpOnly: true, secure: false, sameSite: "None" },
+        ],
+        beacons: [
+          { url: "https://collector.evil.example/px?d=" + btoa("sess_9f8e7d6c5b4a"), pageOrigin: "https://app.acme.com" },
+        ],
+      },
+    ],
+    [
+      "Clean HttpOnly + Secure + Same-Origin",
+      {
+        pageOrigin: "https://app.acme.com",
+        localStorage: { theme: "dark", sidebarCollapsed: "true" },
+        cookies: [
+          { name: "sessionid", domain: "app.acme.com", value: "opaque_cookie_val", httpOnly: true, secure: true, sameSite: "Lax" },
+        ],
+        beacons: [
+          { url: "https://app.acme.com/api/telemetry", pageOrigin: "https://app.acme.com", payloadPreview: '{"event":"click"}' },
+        ],
+      },
+    ],
+  ];
+  let currentStorage = STORAGE_PRESETS[0]![1];
+  const storageOut = el("div", "stack");
+  function evalStorage() {
+    const report = auditBrowserStoragePolicy(currentStorage);
+    storageOut.replaceChildren(
+      el("div", "row",
+        el("span", "pill " + (report.passed ? "good" : "bad"), report.passed ? "STORAGE_POLICY_PASSED" : `STORAGE_BLOCKED (${report.blockCount} blocks)`)),
+      ...(report.findings.length
+        ? report.findings.map((f) => el("code", "mono", `${f.code} [${f.target}]: ${f.reason}`))
+        : [el("p", "", "Zero raw secrets in web storage, all auth cookies enforce HttpOnly + Secure, and zero cross-origin exfiltration beacons.")]),
+    );
+  }
+  const storageBtns = el("div", "row", ...STORAGE_PRESETS.map(([label, snap]) => {
+    const b = button(label, "ghost");
+    b.addEventListener("click", () => { currentStorage = snap; evalStorage(); });
+    return b;
+  }));
+  evalStorage();
+
+  const storageCard = el("section", "card",
+    heading("Browser Storage, Cookie-Flag & Beacon Exfil Auditor (v1.4.0)", "lock", el("span", "pill", "auditBrowserStoragePolicy()")),
+    el("div", "stack", storageBtns, storageOut));
+
+  return el("div", "stack", navCard, dlCard, upCard, webMcpCard, storageCard);
 }

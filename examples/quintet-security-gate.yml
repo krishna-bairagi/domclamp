@@ -1,0 +1,74 @@
+# Copy-pasteable 5-Plane Autonomous Agent Safety Quintet GitHub Actions Workflow (v1.5.0)
+# Verifies all 5 runtime boundaries, uploads OASIS SARIF 2.1.0 annotations to GitHub Code Scanning,
+# compiles the EU AI Act Art. 12/14/15 + EU CRA + SOC 2 Compliance Evidence Pack, and posts a unified PR summary.
+name: Autonomous Agent Safety Quintet Gate
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+  pull-requests: write
+
+jobs:
+  quintet-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Capture unified PR diff for AlibiLock
+        run: git diff "origin/${{ github.base_ref }}...HEAD" > pr.diff
+
+      - name: Plane 1 · ShroudKey (Egress, Secrets & MCP Config Airlock)
+        uses: krishna-bairagi/shroudkey@v1.5.0
+        with:
+          receipt: .agent-proofs/shroudkey-receipt.json
+          fingerprint: ${{ secrets.SHROUDKEY_FINGERPRINT }}
+          mcp-config: .mcp.json
+          mcp-sarif: sarif/shroudkey-mcp.sarif
+
+      - name: Plane 2 · AlibiLock (Claim Causality, CI Sabotage & Supply-Chain Diff)
+        uses: krishna-bairagi/alibilock@v1.5.0
+        with:
+          dossier: .agent-proofs/alibilock-dossier.json
+          fingerprint: ${{ secrets.ALIBILOCK_FINGERPRINT }}
+          commit-sha: ${{ github.event.pull_request.head.sha }}
+          pr-diff: pr.diff
+          ci-sarif: sarif/alibilock-ci.sarif
+          dep-diff: pr.diff
+          dep-sarif: sarif/alibilock-deps.sarif
+
+      - name: Plane 3 · RowLatch (SQL Lock-Queue, Expand-Contract, RLS & Static SQLi)
+        uses: krishna-bairagi/rowlatch@v1.5.0
+        with:
+          files: migrations/001_init.sql
+          sarif: sarif/rowlatch-locks.sarif
+          migrate-sarif: sarif/rowlatch-migrate.sarif
+          code-files: src/db/queries.ts
+          code-sarif: sarif/rowlatch-sqli.sarif
+
+      - name: Plane 4 · IdemSeal (External Side-Effect Manifest, DLQ & Budget Guard)
+        uses: krishna-bairagi/idemseal@v1.5.0
+        with:
+          files: mcp-tools.json
+          sarif: sarif/idemseal-manifest.sarif
+
+      - name: Plane 5 · DomClamp (Hidden-DOM, W3C WebMCP & Storage/Cookie Airlock)
+        uses: krishna-bairagi/domclamp@v1.5.0
+        with:
+          files: public/index.html
+          sarif-output: sarif/domclamp-dom.sarif
+          webmcp-tools: .agent-proofs/webmcp-tools.json
+          webmcp-sarif: sarif/domclamp-webmcp.sarif
+          storage-snapshot: .agent-proofs/storage-snapshot.json
+          storage-sarif: sarif/domclamp-storage.sarif
+
+      - name: Upload SARIF 2.1.0 Results to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: sarif/

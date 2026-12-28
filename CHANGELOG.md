@@ -2,6 +2,14 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [1.5.0] - 2026-12-28
+
+### Added
+- **Unified 5-Plane GitHub Actions Security Gate (`examples/quintet-security-gate.yml`):** Copy-pasteable workflow combining all 5 `@v1.5.0` Quintet GitHub Actions + OASIS SARIF 2.1.0 upload to GitHub Code Scanning.
+- **GitHub Action Browser Storage & Beacon Gate (`action.yml`):** Added `storage-snapshot` and `storage-sarif` inputs wiring `domclamp storage-audit --sarif` into hardened `--no-env-file` CI runs.
+- **Interactive Storage/Cookie/Beacon Auditor & GitHub PR Comment Preview in Live Playground:** Added live `auditBrowserStoragePolicy()` card to Navigation & File Guard tab and `formatQuintetPrCommentMarkdown()` preview to the 5-Plane Quintet tab.
+- **URL-Query Beacon Exfil Hardening (`storage-audit.ts`):** Extended `auditBrowserStoragePolicy()` to inspect BOTH outbound beacon URLs (query/path/fragment, raw + URL-decoded + Base64-decoded) and request bodies so bodyless GET/pixel beacons exfiltrating cookies are caught deterministically.
+
 ## [1.4.0] — 2026-12-28
 
 ### Red-Team Hardening of Storage/Cookie/Beacon Auditor & Runnable Quickstart (Claude Opus Audit — P0-DC-A..B, P1s)

@@ -1,6 +1,7 @@
 import {
   buildQuintetOtlpTraceBundle,
   formatQuintetComplianceMarkdown,
+  formatQuintetPrCommentMarkdown,
   generateEd25519KeyPair,
   signExternalPlaneArtifact,
   signUiActionReceipt,
@@ -30,6 +31,7 @@ export function quintetTab(): HTMLElement {
   const statusBox = el("div", "stack");
   const planeList = el("div", "stack");
   const complianceBox = el("div", "stack");
+  const prCommentPre = el("pre", "mono");
   const otlpPre = el("pre", "mono");
   const actionsRow = el("div", "row");
 
@@ -193,6 +195,7 @@ export function quintetTab(): HTMLElement {
       el("pre", "mono", formatQuintetComplianceMarkdown(compliance))
     );
 
+    prCommentPre.textContent = formatQuintetPrCommentMarkdown(working, report, compliance);
     otlpPre.textContent = JSON.stringify(otlp, null, 2);
   }
 
@@ -228,6 +231,12 @@ export function quintetTab(): HTMLElement {
       "card",
       heading("EU AI Act / EU CRA / SOC 2 Compliance Evidence Pack (v0.7.0)", "shield", el("span", "pill", "Art. 12/14/15 + SOC 2")),
       complianceBox
+    ),
+    el(
+      "section",
+      "card",
+      heading("5-Plane GitHub PR Summary Comment (v1.2.0)", "shield", el("span", "pill", "formatQuintetPrCommentMarkdown()")),
+      prCommentPre
     ),
     el(
       "section",
