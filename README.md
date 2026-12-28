@@ -37,8 +37,9 @@ domclamp webmcp-audit page-tools.json --json
 | **4. External APIs** | **[IdemSeal](https://github.com/krishna-bairagi/idemseal)** | [Live Playground](https://idemseal-playground-krishna-bairagis-projects-3d510404.vercel.app) | External API idempotency, 504 read-back, webhooks, Deferred Escrow & LIFO sagas. |
 | **5. Browser / UI** | **`DomClamp`** | [Live Playground](https://domclamp-playground-krishna-bairagis-projects-3d510404.vercel.app) | **Browser-agent DOM witness, two-phase TOCTOU airlock, hidden-AXTree WCAG firewall & Cross-Plane 6-Layer Proof Verifier.** |
 | **6. IaC / Terraform** | **[PlanLatch](https://github.com/krishna-bairagi/planlatch)** | [Live Playground](https://planlatch-playground-krishna-bairagis-projects-3d510404.vercel.app) | Terraform & OpenTofu state-lineage, backup-independence blast-radius & Ed25519 apply airlock. |
+| **7. Release / Artifacts** | **[RefLatch](https://github.com/krishna-bairagi/reflatch)** | [Live Playground](https://reflatch-playground-krishna-bairagis-projects-3d510404.vercel.app) | npm / PyPI / Git outbound release & artifact airlock (`.tgz`/`.whl`/`.tar.gz` + `git-receive-pack`). |
 
-> Track all 6 Flagships, live playgrounds & CI status on the **[AI Lab Radar Dashboard](https://ai-lab-radar-krishna-bairagis-projects-3d510404.vercel.app)**. See [`examples/sextet-security-gate.yml`](examples/sextet-security-gate.yml) for the unified 6-Plane GitHub Actions SARIF gate.
+> Track all 7 Flagships, live playgrounds & CI status on the **[AI Lab Radar Dashboard](https://ai-lab-radar-krishna-bairagis-projects-3d510404.vercel.app)**. See [`examples/septet-security-gate.yml`](examples/septet-security-gate.yml) for the unified 7-Plane GitHub Actions SARIF gate.
 
 ---
 
