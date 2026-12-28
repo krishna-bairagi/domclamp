@@ -27,7 +27,7 @@ domclamp webmcp-audit page-tools.json --json
 
 ---
 
-## Completing the 5-Layer Autonomous Agent Safety Quintet (`v0.7.0`)
+## Part of the 6-Layer Autonomous Agent Safety Stack (`v2.1.0`)
 
 | Layer | Flagship | Live Browser Playground | Exact Non-Overlapping Responsibility |
 | :--- | :--- | :--- | :--- |
@@ -35,9 +35,10 @@ domclamp webmcp-audit page-tools.json --json
 | **2. Code Causality** | **[AlibiLock](https://github.com/krishna-bairagi/alibilock)** | [Live Playground](https://alibilock-playground-krishna-bairagis-projects-3d510404.vercel.app) | Coding-agent transcript causality, anti-test-gaming & PR dossiers. |
 | **3. Internal SQL** | **[RowLatch](https://github.com/krishna-bairagi/rowlatch)** | [Live Playground](https://rowlatch-playground-krishna-bairagis-projects-3d510404.vercel.app) | Postgres/MySQL/SQLite FK cascades, DDL locks, SQL grain & CAS UNDO. |
 | **4. External APIs** | **[IdemSeal](https://github.com/krishna-bairagi/idemseal)** | [Live Playground](https://idemseal-playground-krishna-bairagis-projects-3d510404.vercel.app) | External API idempotency, 504 read-back, webhooks, Deferred Escrow & LIFO sagas. |
-| **5. Browser / UI** | **`DomClamp`** | [Live Playground](https://domclamp-playground-krishna-bairagis-projects-3d510404.vercel.app) | **Browser-agent DOM witness, two-phase TOCTOU airlock, hidden-AXTree WCAG firewall & Live 5-Plane Quintet Proof Studio.** |
+| **5. Browser / UI** | **`DomClamp`** | [Live Playground](https://domclamp-playground-krishna-bairagis-projects-3d510404.vercel.app) | **Browser-agent DOM witness, two-phase TOCTOU airlock, hidden-AXTree WCAG firewall & Cross-Plane 6-Layer Proof Verifier.** |
+| **6. IaC / Terraform** | **[PlanLatch](https://github.com/krishna-bairagi/planlatch)** | [Live Playground](https://planlatch-playground-krishna-bairagis-projects-3d510404.vercel.app) | Terraform & OpenTofu state-lineage, backup-independence blast-radius & Ed25519 apply airlock. |
 
-> Track all 5 Flagships, live playgrounds & CI status on the **[AI Lab Radar Dashboard](https://ai-lab-radar-krishna-bairagis-projects-3d510404.vercel.app)**.
+> Track all 6 Flagships, live playgrounds & CI status on the **[AI Lab Radar Dashboard](https://ai-lab-radar-krishna-bairagis-projects-3d510404.vercel.app)**. See [`examples/sextet-security-gate.yml`](examples/sextet-security-gate.yml) for the unified 6-Plane GitHub Actions SARIF gate.
 
 ---
 

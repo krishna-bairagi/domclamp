@@ -2,6 +2,12 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [2.1.0] - 2026-12-28
+
+### Added — 6-Layer Autonomous Agent Safety Stack (Native Plane 6 `PlanLatch` Interop)
+- **Native Plane 6 (`planlatch.receipt.v1`) Cross-Plane Verification (`quintet.ts` + `types.ts`):** Extended `QuintetLinks` with optional `planlatchReceiptHash`, `QuintetProofBundle` with optional `planlatch`, and `verifyQuintetProofBundle()` / `buildQuintetOtlpTraceBundle()` to verify native `planlatch.receipt.v1:<payloadSha256>` Ed25519 receipts, emit a 7-span W3C OTLP trace (`quintet.plane.planlatch`), and fail closed on 1-byte Plane 6 tampering or unpinned keys — while maintaining 100% bit-exact backwards compatibility for 5-plane bundles.
+- **Unified 6-Plane GitHub Actions Workflow (`examples/sextet-security-gate.yml`):** Ready-to-drop workflow enforcing all 6 verification planes (`ShroudKey`, `AlibiLock`, `RowLatch`, `IdemSeal`, `DomClamp`, `PlanLatch`) with OASIS SARIF 2.1.0 Code Scanning uploads.
+
 ## [2.0.0] - 2026-12-28
 
 ### Added — Enterprise Agent-Safety Platform Milestone

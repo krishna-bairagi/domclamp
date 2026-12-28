@@ -1,0 +1,105 @@
+# 6-Layer Autonomous Agent Safety Stack — Unified GitHub Actions Security Gate
+# Drop into `.github/workflows/agent-safety-gate.yml` to enforce ALL 6 verification planes
+# with native OASIS SARIF 2.1.0 upload to GitHub Code Scanning.
+
+name: 6-Layer Autonomous Agent Safety Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  plane-1-shroudkey:
+    name: Plane 1 · ShroudKey (Secrets, MCP & Env Hygiene)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: krishna-bairagi/shroudkey@v2.0.0
+        with:
+          mcp-config: .mcp.json
+          hygiene-path: .
+          sarif: shroudkey.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: shroudkey.sarif
+
+  plane-2-alibilock:
+    name: Plane 2 · AlibiLock (CI, Supply-Chain & Workflows)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: krishna-bairagi/alibilock@v2.0.0
+        with:
+          workflows-dir: .github/workflows
+          sarif: alibilock.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: alibilock.sarif
+
+  plane-3-rowlatch:
+    name: Plane 3 · RowLatch (SQL DDL Locks, RLS & Schema Drift)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: krishna-bairagi/rowlatch@v2.0.0
+        with:
+          files: migrations/*.sql
+          sarif: rowlatch.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: rowlatch.sarif
+
+  plane-4-idemseal:
+    name: Plane 4 · IdemSeal (Agent Tool-Schema & Side-Effect Safety)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: krishna-bairagi/idemseal@v2.0.0
+        with:
+          tool-schema: tools.json
+          tool-schema-sarif: idemseal.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: idemseal.sarif
+
+  plane-5-domclamp:
+    name: Plane 5 · DomClamp (DOM, WebMCP, Storage & CSP3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: krishna-bairagi/domclamp@v2.1.0
+        with:
+          files: public/index.html
+          csp-file: public/index.html
+          sarif: domclamp.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: domclamp.sarif
+
+  plane-6-planlatch:
+    name: Plane 6 · PlanLatch (Terraform / OpenTofu State-Lineage & Backup-Cut)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: krishna-bairagi/planlatch@v1.0.0
+        with:
+          plan: infra/plan.bin
+          plan-json: infra/plan.json
+          workspace: prod
+          lock: .planlatch/lineage.lock
+          sarif: planlatch.sarif
+          strict: "true"
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: planlatch.sarif

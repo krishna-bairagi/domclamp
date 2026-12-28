@@ -48,6 +48,7 @@ export interface QuintetProofBundle {
   alibilock?: ExternalPlaneArtifact | NativeAlibiLockDossier;
   rowlatch?: ExternalPlaneArtifact;
   idemseal?: ExternalPlaneArtifact;
+  planlatch?: ExternalPlaneArtifact;
   domclamp: SignedUiActionReceipt;
 }
 
@@ -56,10 +57,11 @@ export interface QuintetVerifyPins {
   alibilockFingerprint?: string;
   rowlatchFingerprint?: string;
   idemsealFingerprint?: string;
+  planlatchFingerprint?: string;
   domclampFingerprint: string;
 }
 
-export type QuintetPlaneName = "shroudkey" | "alibilock" | "rowlatch" | "idemseal" | "domclamp";
+export type QuintetPlaneName = "shroudkey" | "alibilock" | "rowlatch" | "idemseal" | "domclamp" | "planlatch";
 
 export interface QuintetPlaneResult {
   plane: QuintetPlaneName;
@@ -270,7 +272,12 @@ async function verifyExternalPlaneArtifact(
       const sigBytes = hexToBytes(ext.signatureHex);
       const sigCopy = new Uint8Array(sigBytes.byteLength);
       sigCopy.set(sigBytes);
-      const sigInput = effectiveDomain ? new TextEncoder().encode(effectiveDomain + canonical) : payloadBytes;
+      const sigInput =
+        plane === "planlatch" && ext.payload.schemaVersion === "planlatch.receipt.v1"
+          ? new TextEncoder().encode(`planlatch.receipt.v1:${computedSha}`)
+          : effectiveDomain
+            ? new TextEncoder().encode(effectiveDomain + canonical)
+            : payloadBytes;
       const dataCopy = new Uint8Array(sigInput.byteLength);
       dataCopy.set(sigInput);
       const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, sigCopy, dataCopy);
@@ -376,6 +383,10 @@ export async function verifyQuintetProofBundle(
   await checkLinkedPlane("alibilock", bundle.alibilock, pins.alibilockFingerprint, links.alibilockDossierHash);
   await checkLinkedPlane("rowlatch", bundle.rowlatch, pins.rowlatchFingerprint, links.rowlatchReceiptHash);
   await checkLinkedPlane("idemseal", bundle.idemseal, pins.idemsealFingerprint, links.idemsealReceiptHash);
+  // Plane 6 (PlanLatch IaC Airlock): included when present or linked, preserving 100% bit-exact 5-plane compatibility!
+  if (bundle.planlatch !== undefined || links.planlatchReceiptHash !== undefined) {
+    await checkLinkedPlane("planlatch", bundle.planlatch, pins.planlatchFingerprint, links.planlatchReceiptHash);
+  }
 
   const rootInput = canonicalJson(
     planes.map((p) => ({
