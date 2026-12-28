@@ -53,6 +53,7 @@ export interface QuintetProofBundle {
   weightglass?: ExternalPlaneArtifact;
   pageglass?: ExternalPlaneArtifact;
   tokenseam?: ExternalPlaneArtifact;
+  cageproof?: ExternalPlaneArtifact;
   domclamp: SignedUiActionReceipt;
 }
 
@@ -66,6 +67,7 @@ export interface QuintetVerifyPins {
   weightglassFingerprint?: string;
   pageglassFingerprint?: string;
   tokenseamFingerprint?: string;
+  cageproofFingerprint?: string;
   domclampFingerprint: string;
 }
 
@@ -79,7 +81,8 @@ export type QuintetPlaneName =
   | "reflatch"
   | "weightglass"
   | "pageglass"
-  | "tokenseam";
+  | "tokenseam"
+  | "cageproof";
 
 export interface QuintetPlaneResult {
   plane: QuintetPlaneName;
@@ -305,7 +308,10 @@ async function verifyExternalPlaneArtifact(
                 ? new TextEncoder().encode(`pageglass.receipt.v1:${computedSha}`)
                 : plane === "tokenseam" && ext.payload.schemaVersion === "tokenseam.receipt.v1"
                   ? new TextEncoder().encode(`tokenseam.receipt.v1:${computedSha}`)
-                  : effectiveDomain
+                  : plane === "cageproof" &&
+                      (ext.payload.schemaVersion === "cageproof.receipt.v1" || ext.payload.schema === "cageproof.receipt.v1")
+                    ? new TextEncoder().encode(`cageproof.receipt.v1:${computedSha}`)
+                    : effectiveDomain
                     ? new TextEncoder().encode(effectiveDomain + canonical)
                     : payloadBytes;
       const dataCopy = new Uint8Array(sigInput.byteLength);
@@ -432,6 +438,10 @@ export async function verifyQuintetProofBundle(
   // Plane 10 (TokenSeam MCP OAuth 2.1, Polyglot JWT Diff & ID-JAG Trust-Graph): included when present or linked, preserving 5..9-plane compatibility!
   if (bundle.tokenseam !== undefined || links.tokenseamReceiptHash !== undefined) {
     await checkLinkedPlane("tokenseam", bundle.tokenseam, pins.tokenseamFingerprint, links.tokenseamReceiptHash);
+  }
+  // Plane 11 (CageProof OS-Kernel & Coding-Agent Sandbox Escape Analyzer): included when present or linked, preserving 5..10-plane compatibility!
+  if (bundle.cageproof !== undefined || links.cageproofReceiptHash !== undefined) {
+    await checkLinkedPlane("cageproof", bundle.cageproof, pins.cageproofFingerprint, links.cageproofReceiptHash);
   }
 
   const rootInput = canonicalJson(
