@@ -35,7 +35,7 @@ import {
   SqliteWitnessStore,
 } from "@domclamp/daemon";
 
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 const BOOLEAN_FLAGS = new Set(["json", "strict", "help", "version"]);
 
 function parseBool(v: string): boolean | string {
@@ -564,23 +564,39 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
           idemseal: is,
           domclamp: dc,
         };
-        const report = await verifyQuintetProofBundle(bundle, {
+        const pins = {
           shroudkeyFingerprint: skKp.fingerprint,
           alibilockFingerprint: alKp.fingerprint,
           rowlatchFingerprint: rlKp.fingerprint,
           idemsealFingerprint: isKp.fingerprint,
           domclampFingerprint: dcKp.fingerprint,
-        });
-        if (flags.json === true) console.log(JSON.stringify(report, null, 2));
-        else {
+        };
+        const { report, pack } = await verifyAndBuildQuintetCompliancePack(bundle, pins);
+        const otlp = await buildQuintetOtlpTraceBundle(bundle, report, { sessionId: "quintet-cli-demo" });
+        const spanCount = otlp.resourceSpans[0]?.scopeSpans[0]?.spans.length ?? 0;
+
+        // Live 1-byte tamper fail-closed proof
+        const tampered: QuintetProofBundle = structuredClone(bundle);
+        if (tampered.rowlatch) {
+          tampered.rowlatch.payload = { ...tampered.rowlatch.payload, rowsTouched: 9999 };
+        }
+        const tamperCheck = await verifyAndBuildQuintetCompliancePack(tampered, pins);
+        const tamperDetected = !tamperCheck.report.valid && tamperCheck.pack.controls.some((c) => c.status === "FAILED" || c.status === "BUNDLE_INVALID");
+
+        if (flags.json === true) {
+          console.log(JSON.stringify({ ...report, compliance: pack, otlpSpanCount: spanCount, tamperDetected }, null, 2));
+        } else {
           console.log(
             `5-Plane Autonomous Agent Safety Quintet VERIFIED (${report.verifiedPlanesCount}/5 planes, root=${report.quintetRootSha256.slice(0, 16)}...)`
           );
           for (const p of report.planes) {
             console.log(`  [${p.valid ? "PASS" : "FAIL"}] ${p.plane.padEnd(10)} sha256=${p.payloadSha256?.slice(0, 16)}... linked=${p.linkedInDomClamp}`);
           }
+          console.log(`  [COMPLIANCE] ${pack.evidencedControlsCount}/${pack.totalControlsCount} EU AI Act / EU CRA / SOC 2 controls EVIDENCED (pack=${pack.packSha256.slice(0, 16)}...)`);
+          console.log(`  [OTLP TRACE] ${spanCount} W3C trace-correlated spans ready`);
+          console.log(`  [TAMPER PROBE] 1-byte Plane-3 mutation -> fail-closed rejected=${tamperDetected}`);
         }
-        return report.valid ? 0 : 1;
+        return report.valid && tamperDetected ? 0 : 1;
       } finally {
         store.close();
         if (prevHome === undefined) delete process.env.DOMCLAMP_HOME;

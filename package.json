@@ -1,6 +1,6 @@
 {
   "name": "domclamp",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -25,6 +25,7 @@
     "test:ui": "bun run build:ui && bun run tests/browser/run.ts",
     "build:playground": "bun build apps/playground/src/main.ts --outdir apps/playground/public --target browser --minify",
     "build:studio": "bun build apps/studio/src/main.ts --outdir apps/studio/public --target browser --minify",
-    "build:ui": "bun run build:playground && bun run build:studio"
+    "build:ui": "bun run build:playground && bun run build:studio",
+    "bench": "bun run benchmarks/bench.ts"
   }
 }

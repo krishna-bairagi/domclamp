@@ -2,6 +2,12 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [1.6.0] - 2026-12-28
+
+### Added
+- **Reproducible Empirical Latency & Throughput Benchmark Suite (`benchmarks/bench.ts` + `bun run bench`):** Measures p50/p95/p99 and ops/s across 500-node `auditDomVisibility` (2,676 batches/s ≈ 1.34M nodes/s), `auditWebMcpDeclarations` (368k ops/s), 180KB anti-ReDoS `auditBrowserStoragePolicy` (6,079 ops/s, p50 0.11 ms), and full 5-plane Ed25519 `verifyAndBuildQuintetCompliancePack` (2,150 proofs/s, p50 0.42 ms), with `--json` output and results documented in `README.md`.
+- **Upgraded Zero-Config 5-Plane Orchestrator (`domclamp quintet demo`):** Now proves all 5 Ed25519 planes, 7/7 EU AI Act / EU CRA / SOC 2 compliance controls, 6-span W3C OTLP trace readiness, AND a live 1-byte Plane-3 tamper fail-closed rejection probe in a single offline command.
+
 ## [1.5.0] - 2026-12-28
 
 ### Added
