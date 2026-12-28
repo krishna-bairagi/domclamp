@@ -4,9 +4,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import {
   auditBrowserStoragePolicy,
+  auditCspAndFramePolicy,
   auditHtmlDocument,
   auditWebMcpDeclarations,
   buildBrowserStorageSarif,
+  buildCspAuditSarif,
   buildQuintetOtlpTraceBundle,
   buildSarifReport,
   buildWebMcpSarif,
@@ -35,7 +37,7 @@ import {
   SqliteWitnessStore,
 } from "@domclamp/daemon";
 
-const VERSION = "1.7.0";
+const VERSION = "1.8.0";
 const BOOLEAN_FLAGS = new Set(["json", "strict", "help", "version"]);
 
 function parseBool(v: string): boolean | string {
@@ -692,6 +694,31 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       console.log(`RECEIPT VERIFIED (${rcpt.payload.receiptId}, verdict=${rcpt.payload.verdict}, fp=${res.computedFingerprint.slice(0, 16)}...)`);
       return 0;
     }
+  }
+
+  if (cmd === "csp-audit") {
+    const file = positional[1];
+    if (!file || !existsSync(resolve(cwd, file))) {
+      console.error("Usage: domclamp csp-audit <snapshot.json> [--sarif csp.sarif] [--json]");
+      return 2;
+    }
+    const snap = JSON.parse(readFileSync(resolve(cwd, file), "utf8")) as Parameters<typeof auditCspAndFramePolicy>[0];
+    const report = auditCspAndFramePolicy(snap);
+    if (typeof flags.sarif === "string") {
+      const sarifOut = resolve(cwd, flags.sarif);
+      mkdirSync(dirname(sarifOut), { recursive: true });
+      writeFileSync(sarifOut, JSON.stringify(buildCspAuditSarif(report, file, VERSION), null, 2) + "\n", "utf8");
+      console.log(`Wrote SARIF 2.1.0 report to ${flags.sarif}`);
+    }
+    if (flags.json === true) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(`DomClamp CSP & Frame-Policy Audit: ${report.passed ? "PASSED" : "BLOCKED"} (${report.directivesParsed} directives, ${report.blockCount} blocks)`);
+      for (const f of report.findings) {
+        console.log(`  [${f.severity.toUpperCase()}] ${f.code} (${f.target}): ${f.reason}`);
+      }
+    }
+    return report.passed ? 0 : 2;
   }
 
   if (cmd === "studio") {

@@ -2,6 +2,11 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [1.8.0] - 2026-12-28
+
+### Added
+- **CSP & Iframe-Sandbox Hardening Auditor (`auditCspAndFramePolicy` + `buildCspAuditSarif` + `domclamp csp-audit --sarif`):** Audits HTTP `Content-Security-Policy` / `X-Frame-Options` headers and `<iframe sandbox>` HTML — catching `'unsafe-inline'`/`'unsafe-eval'`/`*`, missing `frame-ancestors`/XFO clickjack protection, missing `base-uri`/`form-action`, and `allow-scripts allow-same-origin` sandbox escapes at 0% FPR.
+
 ## [1.7.0] - 2026-12-28
 
 ### Added
