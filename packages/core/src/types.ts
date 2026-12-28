@@ -300,6 +300,7 @@ export interface QuintetLinks {
   cageproofReceiptHash?: string;
   regskewReceiptHash?: string;
   ignoredriftReceiptHash?: string;
+  envclashReceiptHash?: string;
 }
 
 export interface UiActionReceiptPayload {

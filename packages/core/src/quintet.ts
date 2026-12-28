@@ -56,6 +56,7 @@ export interface QuintetProofBundle {
   cageproof?: ExternalPlaneArtifact;
   regskew?: ExternalPlaneArtifact;
   ignoredrift?: ExternalPlaneArtifact;
+  envclash?: ExternalPlaneArtifact;
   domclamp: SignedUiActionReceipt;
 }
 
@@ -72,6 +73,7 @@ export interface QuintetVerifyPins {
   cageproofFingerprint?: string;
   regskewFingerprint?: string;
   ignoredriftFingerprint?: string;
+  envclashFingerprint?: string;
   domclampFingerprint: string;
 }
 
@@ -88,7 +90,8 @@ export type QuintetPlaneName =
   | "tokenseam"
   | "cageproof"
   | "regskew"
-  | "ignoredrift";
+  | "ignoredrift"
+  | "envclash";
 
 export interface QuintetPlaneResult {
   plane: QuintetPlaneName;
@@ -323,7 +326,10 @@ async function verifyExternalPlaneArtifact(
                       : plane === "ignoredrift" &&
                           (ext.payload.schemaVersion === "ignoredrift.receipt.v1" || ext.payload.schema === "ignoredrift.receipt.v1")
                         ? new TextEncoder().encode(`ignoredrift.receipt.v1:${computedSha}`)
-                        : effectiveDomain
+                        : plane === "envclash" &&
+                            (ext.payload.schemaVersion === "envclash.receipt.v1" || ext.payload.schema === "envclash.receipt.v1")
+                          ? new TextEncoder().encode(`envclash.receipt.v1:${computedSha}`)
+                          : effectiveDomain
                     ? new TextEncoder().encode(effectiveDomain + canonical)
                     : payloadBytes;
       const dataCopy = new Uint8Array(sigInput.byteLength);
@@ -462,6 +468,10 @@ export async function verifyQuintetProofBundle(
   // Plane 13 (IgnoreDrift Repository Ignore-Policy & Packaging Secret-Leak Verifier): included when present or linked, preserving 5..12-plane compatibility!
   if (bundle.ignoredrift !== undefined || links.ignoredriftReceiptHash !== undefined) {
     await checkLinkedPlane("ignoredrift", bundle.ignoredrift, pins.ignoredriftFingerprint, links.ignoredriftReceiptHash);
+  }
+  // Plane 14 (EnvClash 7-Dialect .env Differential & CD Preflight Analyzer): included when present or linked, preserving 5..13-plane compatibility!
+  if (bundle.envclash !== undefined || links.envclashReceiptHash !== undefined) {
+    await checkLinkedPlane("envclash", bundle.envclash, pins.envclashFingerprint, links.envclashReceiptHash);
   }
 
   const rootInput = canonicalJson(
