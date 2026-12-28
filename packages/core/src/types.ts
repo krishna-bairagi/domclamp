@@ -293,6 +293,7 @@ export interface QuintetLinks {
   rowlatchReceiptHash?: string;
   idemsealReceiptHash?: string;
   planlatchReceiptHash?: string;
+  reflatchReceiptHash?: string;
 }
 
 export interface UiActionReceiptPayload {

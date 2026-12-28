@@ -49,6 +49,7 @@ export interface QuintetProofBundle {
   rowlatch?: ExternalPlaneArtifact;
   idemseal?: ExternalPlaneArtifact;
   planlatch?: ExternalPlaneArtifact;
+  reflatch?: ExternalPlaneArtifact;
   domclamp: SignedUiActionReceipt;
 }
 
@@ -58,10 +59,11 @@ export interface QuintetVerifyPins {
   rowlatchFingerprint?: string;
   idemsealFingerprint?: string;
   planlatchFingerprint?: string;
+  reflatchFingerprint?: string;
   domclampFingerprint: string;
 }
 
-export type QuintetPlaneName = "shroudkey" | "alibilock" | "rowlatch" | "idemseal" | "domclamp" | "planlatch";
+export type QuintetPlaneName = "shroudkey" | "alibilock" | "rowlatch" | "idemseal" | "domclamp" | "planlatch" | "reflatch";
 
 export interface QuintetPlaneResult {
   plane: QuintetPlaneName;
@@ -260,7 +262,11 @@ async function verifyExternalPlaneArtifact(
       errors.push(`Invalid Ed25519 public key length (${pubBytes.length}).`);
     } else {
       computedFp = await sha256Hex(pubBytes);
-      if (computedFp.toLowerCase() !== String(ext.keyFingerprint ?? "").toLowerCase()) {
+      const declaredFp = String(ext.keyFingerprint ?? "").toLowerCase();
+      const fpMatches =
+        computedFp.toLowerCase() === declaredFp ||
+        (plane === "reflatch" && /^[0-9a-f]{16}$/.test(declaredFp) && computedFp.toLowerCase().startsWith(declaredFp));
+      if (!fpMatches) {
         errors.push("Key fingerprint mismatch.");
       }
       if (pinnedFingerprint && computedFp.toLowerCase() !== pinnedFingerprint.toLowerCase()) {
@@ -275,9 +281,11 @@ async function verifyExternalPlaneArtifact(
       const sigInput =
         plane === "planlatch" && ext.payload.schemaVersion === "planlatch.receipt.v1"
           ? new TextEncoder().encode(`planlatch.receipt.v1:${computedSha}`)
-          : effectiveDomain
-            ? new TextEncoder().encode(effectiveDomain + canonical)
-            : payloadBytes;
+          : plane === "reflatch" && ext.payload.schemaVersion === "reflatch.receipt.v1"
+            ? new TextEncoder().encode(`reflatch.receipt.v1:${computedSha}`)
+            : effectiveDomain
+              ? new TextEncoder().encode(effectiveDomain + canonical)
+              : payloadBytes;
       const dataCopy = new Uint8Array(sigInput.byteLength);
       dataCopy.set(sigInput);
       const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, sigCopy, dataCopy);
@@ -386,6 +394,10 @@ export async function verifyQuintetProofBundle(
   // Plane 6 (PlanLatch IaC Airlock): included when present or linked, preserving 100% bit-exact 5-plane compatibility!
   if (bundle.planlatch !== undefined || links.planlatchReceiptHash !== undefined) {
     await checkLinkedPlane("planlatch", bundle.planlatch, pins.planlatchFingerprint, links.planlatchReceiptHash);
+  }
+  // Plane 7 (RefLatch Release Airlock): included when present or linked, preserving 100% bit-exact 5-plane & 6-plane compatibility!
+  if (bundle.reflatch !== undefined || links.reflatchReceiptHash !== undefined) {
+    await checkLinkedPlane("reflatch", bundle.reflatch, pins.reflatchFingerprint, links.reflatchReceiptHash);
   }
 
   const rootInput = canonicalJson(
