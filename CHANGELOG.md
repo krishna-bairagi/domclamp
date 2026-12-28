@@ -2,6 +2,13 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [1.4.0] — 2026-12-28
+
+### Red-Team Hardening of Storage/Cookie/Beacon Auditor & Runnable Quickstart (Claude Opus Audit — P0-DC-A..B, P1s)
+- **Framework Session Cookies & Snapshot-Value Beacon Matching (`P0-DC-A`, `P0-DC-B`):** Detects `sessionid`, `PHPSESSID`, `JSESSIONID`, `connect.sid`, `ASP.NET_SessionId`, `accessToken` + sensitive storage keys, and matches cross-origin beacon payloads (raw, URL-decoded, Base64-decoded) against every cookie & storage value in the snapshot.
+- **Zero ReDoS & Expanded Coverage (`P1-DC1..4`):** Bounded 64KB scanning + linear JWT matching (<10ms on 180KB `"eyJ".repeat(60000)`), `alg:none` JWT + Slack/Google/GitHub/AWS STS secrets, cleartext remote `http://` auth-cookie blocking, and null-cookie crash safety.
+- **Runnable SDK Quickstart:** Added `examples/quickstart.ts` + `tests/e2e/v140_storage_audit.test.ts` (`60/60` tests passing).
+
 ## [1.3.0] — 2026-12-28
 
 ### Deterministic Browser Storage, Cookie-Flag & Beacon-Exfil Auditor
