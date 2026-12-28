@@ -299,6 +299,7 @@ export interface QuintetLinks {
   tokenseamReceiptHash?: string;
   cageproofReceiptHash?: string;
   regskewReceiptHash?: string;
+  ignoredriftReceiptHash?: string;
 }
 
 export interface UiActionReceiptPayload {
