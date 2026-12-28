@@ -1,0 +1,40 @@
+# 9-Plane Autonomous Agent & ML Safety Stack — GitHub Actions SARIF Gate
+# Covers: ShroudKey, AlibiLock, RowLatch, IdemSeal, DomClamp, PlanLatch, RefLatch, WeightGlass (Plane 8) & PageGlass (Plane 9)
+name: 9-Plane Autonomous Agent & ML Safety Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  nonet-safety-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Plane 8 — WeightGlass Model Artifact & Chat-Template X-Ray
+        uses: krishna-bairagi/weightglass@v1.0.0
+        with:
+          target: ./models
+          lockfile: .weightglass/models.lock
+          sarif-output: weightglass.sarif
+          strict: "true"
+
+      - name: Plane 9 — PageGlass Multimodal Document & VLM Aliasing X-Ray
+        uses: krishna-bairagi/pageglass@v1.0.0
+        with:
+          target: ./docs
+          sarif-output: pageglass.sarif
+          strict: "true"
+
+      - name: Upload Plane 8 & Plane 9 SARIF 2.1.0 to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: pageglass.sarif
+          category: pageglass-plane9

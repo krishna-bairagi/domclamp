@@ -51,6 +51,7 @@ export interface QuintetProofBundle {
   planlatch?: ExternalPlaneArtifact;
   reflatch?: ExternalPlaneArtifact;
   weightglass?: ExternalPlaneArtifact;
+  pageglass?: ExternalPlaneArtifact;
   domclamp: SignedUiActionReceipt;
 }
 
@@ -62,6 +63,7 @@ export interface QuintetVerifyPins {
   planlatchFingerprint?: string;
   reflatchFingerprint?: string;
   weightglassFingerprint?: string;
+  pageglassFingerprint?: string;
   domclampFingerprint: string;
 }
 
@@ -73,7 +75,8 @@ export type QuintetPlaneName =
   | "domclamp"
   | "planlatch"
   | "reflatch"
-  | "weightglass";
+  | "weightglass"
+  | "pageglass";
 
 export interface QuintetPlaneResult {
   plane: QuintetPlaneName;
@@ -295,9 +298,11 @@ async function verifyExternalPlaneArtifact(
             ? new TextEncoder().encode(`reflatch.receipt.v1:${computedSha}`)
             : plane === "weightglass" && ext.payload.schemaVersion === "weightglass.receipt.v1"
               ? new TextEncoder().encode(`weightglass.receipt.v1:${computedSha}`)
-              : effectiveDomain
-                ? new TextEncoder().encode(effectiveDomain + canonical)
-                : payloadBytes;
+              : plane === "pageglass" && ext.payload.schemaVersion === "pageglass.receipt.v1"
+                ? new TextEncoder().encode(`pageglass.receipt.v1:${computedSha}`)
+                : effectiveDomain
+                  ? new TextEncoder().encode(effectiveDomain + canonical)
+                  : payloadBytes;
       const dataCopy = new Uint8Array(sigInput.byteLength);
       dataCopy.set(sigInput);
       const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, sigCopy, dataCopy);
@@ -414,6 +419,10 @@ export async function verifyQuintetProofBundle(
   // Plane 8 (WeightGlass Model Artifact Airlock): included when present or linked, preserving 100% bit-exact 5/6/7-plane compatibility!
   if (bundle.weightglass !== undefined || links.weightglassReceiptHash !== undefined) {
     await checkLinkedPlane("weightglass", bundle.weightglass, pins.weightglassFingerprint, links.weightglassReceiptHash);
+  }
+  // Plane 9 (PageGlass Multimodal Document & VLM Perceptual-Differential X-Ray): included when present or linked, preserving 5/6/7/8-plane compatibility!
+  if (bundle.pageglass !== undefined || links.pageglassReceiptHash !== undefined) {
+    await checkLinkedPlane("pageglass", bundle.pageglass, pins.pageglassFingerprint, links.pageglassReceiptHash);
   }
 
   const rootInput = canonicalJson(

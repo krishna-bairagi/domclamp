@@ -295,6 +295,7 @@ export interface QuintetLinks {
   planlatchReceiptHash?: string;
   reflatchReceiptHash?: string;
   weightglassReceiptHash?: string;
+  pageglassReceiptHash?: string;
 }
 
 export interface UiActionReceiptPayload {
