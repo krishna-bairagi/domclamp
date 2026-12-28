@@ -54,6 +54,7 @@ export interface QuintetProofBundle {
   pageglass?: ExternalPlaneArtifact;
   tokenseam?: ExternalPlaneArtifact;
   cageproof?: ExternalPlaneArtifact;
+  regskew?: ExternalPlaneArtifact;
   domclamp: SignedUiActionReceipt;
 }
 
@@ -68,6 +69,7 @@ export interface QuintetVerifyPins {
   pageglassFingerprint?: string;
   tokenseamFingerprint?: string;
   cageproofFingerprint?: string;
+  regskewFingerprint?: string;
   domclampFingerprint: string;
 }
 
@@ -82,7 +84,8 @@ export type QuintetPlaneName =
   | "weightglass"
   | "pageglass"
   | "tokenseam"
-  | "cageproof";
+  | "cageproof"
+  | "regskew";
 
 export interface QuintetPlaneResult {
   plane: QuintetPlaneName;
@@ -311,7 +314,10 @@ async function verifyExternalPlaneArtifact(
                   : plane === "cageproof" &&
                       (ext.payload.schemaVersion === "cageproof.receipt.v1" || ext.payload.schema === "cageproof.receipt.v1")
                     ? new TextEncoder().encode(`cageproof.receipt.v1:${computedSha}`)
-                    : effectiveDomain
+                    : plane === "regskew" &&
+                        (ext.payload.schemaVersion === "regskew.receipt.v1" || ext.payload.schema === "regskew.receipt.v1")
+                      ? new TextEncoder().encode(`regskew.receipt.v1:${computedSha}`)
+                      : effectiveDomain
                     ? new TextEncoder().encode(effectiveDomain + canonical)
                     : payloadBytes;
       const dataCopy = new Uint8Array(sigInput.byteLength);
@@ -442,6 +448,10 @@ export async function verifyQuintetProofBundle(
   // Plane 11 (CageProof OS-Kernel & Coding-Agent Sandbox Escape Analyzer): included when present or linked, preserving 5..10-plane compatibility!
   if (bundle.cageproof !== undefined || links.cageproofReceiptHash !== undefined) {
     await checkLinkedPlane("cageproof", bundle.cageproof, pins.cageproofFingerprint, links.cageproofReceiptHash);
+  }
+  // Plane 12 (RegSkew Formal Automata & Polyglot Regex Equivalence Analyzer): included when present or linked, preserving 5..11-plane compatibility!
+  if (bundle.regskew !== undefined || links.regskewReceiptHash !== undefined) {
+    await checkLinkedPlane("regskew", bundle.regskew, pins.regskewFingerprint, links.regskewReceiptHash);
   }
 
   const rootInput = canonicalJson(

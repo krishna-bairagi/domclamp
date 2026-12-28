@@ -298,6 +298,7 @@ export interface QuintetLinks {
   pageglassReceiptHash?: string;
   tokenseamReceiptHash?: string;
   cageproofReceiptHash?: string;
+  regskewReceiptHash?: string;
 }
 
 export interface UiActionReceiptPayload {
