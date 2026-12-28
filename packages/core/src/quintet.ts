@@ -52,6 +52,7 @@ export interface QuintetProofBundle {
   reflatch?: ExternalPlaneArtifact;
   weightglass?: ExternalPlaneArtifact;
   pageglass?: ExternalPlaneArtifact;
+  tokenseam?: ExternalPlaneArtifact;
   domclamp: SignedUiActionReceipt;
 }
 
@@ -64,6 +65,7 @@ export interface QuintetVerifyPins {
   reflatchFingerprint?: string;
   weightglassFingerprint?: string;
   pageglassFingerprint?: string;
+  tokenseamFingerprint?: string;
   domclampFingerprint: string;
 }
 
@@ -76,7 +78,8 @@ export type QuintetPlaneName =
   | "planlatch"
   | "reflatch"
   | "weightglass"
-  | "pageglass";
+  | "pageglass"
+  | "tokenseam";
 
 export interface QuintetPlaneResult {
   plane: QuintetPlaneName;
@@ -300,9 +303,11 @@ async function verifyExternalPlaneArtifact(
               ? new TextEncoder().encode(`weightglass.receipt.v1:${computedSha}`)
               : plane === "pageglass" && ext.payload.schemaVersion === "pageglass.receipt.v1"
                 ? new TextEncoder().encode(`pageglass.receipt.v1:${computedSha}`)
-                : effectiveDomain
-                  ? new TextEncoder().encode(effectiveDomain + canonical)
-                  : payloadBytes;
+                : plane === "tokenseam" && ext.payload.schemaVersion === "tokenseam.receipt.v1"
+                  ? new TextEncoder().encode(`tokenseam.receipt.v1:${computedSha}`)
+                  : effectiveDomain
+                    ? new TextEncoder().encode(effectiveDomain + canonical)
+                    : payloadBytes;
       const dataCopy = new Uint8Array(sigInput.byteLength);
       dataCopy.set(sigInput);
       const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, sigCopy, dataCopy);
@@ -423,6 +428,10 @@ export async function verifyQuintetProofBundle(
   // Plane 9 (PageGlass Multimodal Document & VLM Perceptual-Differential X-Ray): included when present or linked, preserving 5/6/7/8-plane compatibility!
   if (bundle.pageglass !== undefined || links.pageglassReceiptHash !== undefined) {
     await checkLinkedPlane("pageglass", bundle.pageglass, pins.pageglassFingerprint, links.pageglassReceiptHash);
+  }
+  // Plane 10 (TokenSeam MCP OAuth 2.1, Polyglot JWT Diff & ID-JAG Trust-Graph): included when present or linked, preserving 5..9-plane compatibility!
+  if (bundle.tokenseam !== undefined || links.tokenseamReceiptHash !== undefined) {
+    await checkLinkedPlane("tokenseam", bundle.tokenseam, pins.tokenseamFingerprint, links.tokenseamReceiptHash);
   }
 
   const rootInput = canonicalJson(

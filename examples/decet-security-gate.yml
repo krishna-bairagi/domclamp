@@ -1,0 +1,48 @@
+# 10-Plane Autonomous Agent & ML Safety Stack — GitHub Actions SARIF Gate
+# Covers: ShroudKey, AlibiLock, RowLatch, IdemSeal, DomClamp, PlanLatch, RefLatch, WeightGlass (8), PageGlass (9) & TokenSeam (10)
+name: 10-Plane Autonomous Agent & ML Safety Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  decet-safety-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Plane 8 — WeightGlass Model, Parquet & WebDataset X-Ray
+        uses: krishna-bairagi/weightglass@v1.1.0
+        with:
+          target: ./models
+          lockfile: .weightglass/models.lock
+          sarif-output: weightglass.sarif
+          strict: "true"
+
+      - name: Plane 9 — PageGlass Multimodal Document & VLM Aliasing X-Ray
+        uses: krishna-bairagi/pageglass@v1.0.0
+        with:
+          target: ./docs
+          sarif-output: pageglass.sarif
+          strict: "true"
+
+      - name: Plane 10 — TokenSeam MCP OAuth 2.1 & Delegation Trust-Graph Gate
+        uses: krishna-bairagi/tokenseam@v1.0.0
+        with:
+          mode: check-prm
+          target: ./config/oauth-protected-resource.json
+          sarif-output: tokenseam.sarif
+          strict: "true"
+
+      - name: Upload Plane 10 SARIF 2.1.0 to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: tokenseam.sarif
+          category: tokenseam-plane10
