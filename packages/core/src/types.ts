@@ -302,6 +302,7 @@ export interface QuintetLinks {
   ignoredriftReceiptHash?: string;
   envclashReceiptHash?: string;
   natleakReceiptHash?: string;
+  layerblastReceiptHash?: string;
 }
 
 export interface UiActionReceiptPayload {

@@ -58,6 +58,7 @@ export interface QuintetProofBundle {
   ignoredrift?: ExternalPlaneArtifact;
   envclash?: ExternalPlaneArtifact;
   natleak?: ExternalPlaneArtifact;
+  layerblast?: ExternalPlaneArtifact;
   domclamp: SignedUiActionReceipt;
 }
 
@@ -76,6 +77,7 @@ export interface QuintetVerifyPins {
   ignoredriftFingerprint?: string;
   envclashFingerprint?: string;
   natleakFingerprint?: string;
+  layerblastFingerprint?: string;
   domclampFingerprint: string;
 }
 
@@ -94,7 +96,8 @@ export type QuintetPlaneName =
   | "regskew"
   | "ignoredrift"
   | "envclash"
-  | "natleak";
+  | "natleak"
+  | "layerblast";
 
 export interface QuintetPlaneResult {
   plane: QuintetPlaneName;
@@ -335,7 +338,10 @@ async function verifyExternalPlaneArtifact(
                           : plane === "natleak" &&
                               (ext.payload.schemaVersion === "natleak.receipt.v1" || ext.payload.schema === "natleak.receipt.v1")
                             ? new TextEncoder().encode(`natleak.receipt.v1\n${canonical}`)
-                            : effectiveDomain
+                            : plane === "layerblast" &&
+                                (ext.payload.schemaVersion === "layerblast.receipt.v1" || ext.payload.schema === "layerblast.receipt.v1")
+                              ? new TextEncoder().encode(`layerblast.receipt.v1\n${canonical}`)
+                              : effectiveDomain
                     ? new TextEncoder().encode(effectiveDomain + canonical)
                     : payloadBytes;
       const dataCopy = new Uint8Array(sigInput.byteLength);
@@ -482,6 +488,10 @@ export async function verifyQuintetProofBundle(
   // Plane 15 (NatLeak Linux Kernel Netfilter Hook-DAG VM & Docker/UFW Bypass Verifier): included when present or linked, preserving 5..14-plane compatibility!
   if (bundle.natleak !== undefined || links.natleakReceiptHash !== undefined) {
     await checkLinkedPlane("natleak", bundle.natleak, pins.natleakFingerprint, links.natleakReceiptHash);
+  }
+  // Plane 16 (LayerBlast Offline BuildKit LLB Cache-Invalidation DAG Verifier): included when present or linked, preserving 5..15-plane compatibility!
+  if (bundle.layerblast !== undefined || links.layerblastReceiptHash !== undefined) {
+    await checkLinkedPlane("layerblast", bundle.layerblast, pins.layerblastFingerprint, links.layerblastReceiptHash);
   }
 
   const rootInput = canonicalJson(
