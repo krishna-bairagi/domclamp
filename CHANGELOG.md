@@ -2,6 +2,11 @@
 
 All notable changes to **DomClamp** are documented in this file.
 
+## [1.7.0] - 2026-12-28
+
+### Added
+- **Deterministic Property-Based Adversarial & 5-Plane Tamper Fuzz Suite (`tests/fuzz/v170_property_fuzz.test.ts` — 7,603 assertions):** Fuzzes 1,500 SSRF/storage/URL-beacon/WebMCP inputs plus 50 randomized field & signature mutations across all 5 Quintet planes proving 100% fail-closed tamper rejection.
+
 ## [1.6.0] - 2026-12-28
 
 ### Added
